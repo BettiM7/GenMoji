@@ -70,7 +70,14 @@ checkpoint.mkdir(exist_ok=True)
                 command = build_command(args, args.model, "fp16", None)
                 self.assertEqual(Path(command[command.index("--trainer") + 1]).name, trainer)
                 self.assertEqual(command[command.index("--resolution") + 1], str(resolution))
-                self.assertEqual(args.data.name, f"openmoji-{resolution}-90-10")
+                self.assertEqual(args.data.name, f"openmoji-{resolution}-curated-vlm")
+                self.assertEqual(command[command.index("--rank") + 1], "32")
+                self.assertEqual(command[command.index("--lr_scheduler") + 1], "cosine")
+                self.assertEqual(command[command.index("--lr_warmup_steps") + 1], "100")
+                self.assertEqual(command[command.index("--noise_offset") + 1], "0.05")
+                self.assertEqual(command[command.index("--snr_gamma") + 1], "5.0")
+                self.assertEqual(command[command.index("--validation_epochs") + 1], "1")
+                self.assertIn("cactus", command[command.index("--validation_prompt") + 1])
                 self.assertIn(architecture == "sdxl" and "xl" or "v1-5", args.model)
 
     def test_sdxl_export_downloads_second_encoder_and_rejects_cross_family_resume(self):
@@ -114,6 +121,38 @@ checkpoint.mkdir(exist_ok=True)
                 (self.folder / "metadata.jsonl").write_text("\n".join(map(json.dumps, rows)))
                 with self.assertRaises(ValueError):
                     validate_data(self.data)
+
+    def test_data_accepts_caption_lists_with_dropout(self):
+        (self.folder / "metadata.jsonl").write_text(json.dumps({
+            "file_name": "emoji.png", "text": ["OpenMoji style emoji of a robot", ""]}) + "\n")
+        validate_data(self.data)
+        (self.folder / "metadata.jsonl").write_text(json.dumps({"file_name": "emoji.png", "text": ["", ""]}) + "\n")
+        with self.assertRaisesRegex(ValueError, "caption"):
+            validate_data(self.data)
+
+    def test_disabled_recipe_options_are_not_passed(self):
+        self.args.noise_offset = 0
+        self.args.snr_gamma = 0
+        self.args.validation_prompt = ""
+        command = build_command(self.args, "/model", "fp16", None)
+        for flag in ("--noise_offset", "--snr_gamma", "--validation_prompt"):
+            self.assertNotIn(flag, command)
+
+    def test_resume_of_legacy_record_requires_legacy_recipe(self):
+        self.mocked_runtime()
+        train(self.args)
+        path = self.args.output / "training.json"
+        record = json.loads(path.read_text())
+        for key in ("lr_scheduler", "warmup_steps", "noise_offset", "snr_gamma"):
+            record["config"].pop(key)
+        path.write_text(json.dumps(record))
+        self.args.resume = "latest"
+        self.args.steps = 4000
+        with self.assertRaisesRegex(ValueError, "lr-scheduler"):
+            train(self.args)
+        self.args.lr_scheduler, self.args.warmup_steps = "constant", 0
+        self.args.noise_offset, self.args.snr_gamma = 0.0, 0.0
+        train(self.args)
 
     def test_dry_run_needs_no_torch_trainer_or_output(self):
         self.args.dry_run = True

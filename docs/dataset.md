@@ -15,6 +15,43 @@ but their revision is `null`; their source content is still hashed. Retain the
 generated `provenance/` directory alongside experiment results. Record installed
 package versions with `python -m pip freeze > outputs/environment.txt`.
 
+## Curated v2 dataset (default for training)
+
+The full release trained poor adapters: 2,030 of its 4,495 images are skin-tone
+variants, about 700 more are flags, letters, keycaps, clock faces, logos and UI
+glyphs, and captions are bare Unicode names. `genmoji prepare` now curates by
+default (`--no-curate` restores the original selection):
+
+- Keep one image per skin-tone family (the toneless base, or the first variant
+  when no base exists).
+- Drop groups `flags`, `component` and subgroups `flags`, `subdivision-flag`,
+  `regional-indicator`, `symbol-other`, `keycap`, `alphanum`, `punctuation`,
+  `math`, `currency`, `arrow`, `av-symbol`, `geometric`, `time`, `ui-element`, `brand`.
+- Cap `people-body` at 25% of the result (`--people-fraction`), sampled by seeded hash.
+- Excluded hexcodes and reasons go to `provenance/excluded.json`; counts go to the manifest.
+- Transparent RGBA copies are written to `<output>/rgba/<split>/` (`--no-rgba` disables).
+  Training still uses the white-background RGB images.
+
+Captions come from a vision-language model, run once:
+
+```bash
+genmoji prepare --architecture sd15                       # data/processed/openmoji-512-curated
+python scripts/recaption_vlm.py data/processed/openmoji-512-curated \
+  --output data/captions/openmoji-vlm-captions.jsonl      # CUDA GPU, e.g. one L4
+genmoji prepare --architecture sd15 --captions data/captions/openmoji-vlm-captions.jsonl
+genmoji prepare --architecture sdxl --captions data/captions/openmoji-vlm-captions.jsonl
+```
+
+The last two write `openmoji-512-curated-vlm` and `openmoji-1024-curated-vlm`,
+the training defaults. With captions, each `text` in `metadata.jsonl` is a list
+of 20 strings; the Diffusers LoRA trainers pick one at random each time the
+image is drawn. It holds 40% `OpenMoji style emoji of <description>, on a white
+background.`, 40% `<Description>, flat vector emoji style, simple shapes, clean
+outlines, white background` (the benchmark phrasing), 10% the short Unicode-name
+caption and 10% empty strings (`--caption-dropout`). The
+[training notebook](../experiments/diffusion/colab_training.ipynb) runs all of
+these steps on Workbench or Colab.
+
 ## Processing choices
 
 - Render the full color SVG canvas directly at **512 × 512** for SD1.5/Sana
@@ -27,9 +64,9 @@ package versions with `python -m pip freeze > outputs/environment.txt`.
 - Caption: `OpenMoji style emoji of {annotation}, on a white background.`
   Annotations come from OpenMoji, without invented attributes or keyword expansion.
   Inspect image/caption pairs before training; annotations can be terse or ambiguous.
-- Include all metadata entries (including flags, symbols, extras, and skin tones).
-  There is no hidden category filtering. Record any future filtering consistently
-  for both models, and regenerate both from that same selection.
+- With `--no-curate`, include all metadata entries (including flags, symbols,
+  extras, and skin tones). Curated datasets apply the documented filter above,
+  identically for both resolutions.
 - Assign roughly 90% train / 10% validation using SHA-256 of seed 42
   and a skin-tone family key. Skin-tone variants and their base stay together.
   Fractions are approximate because families are indivisible. Other related or

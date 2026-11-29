@@ -44,13 +44,22 @@ def check(root: Path) -> None:
             key = f"{split}/{Path(image.filename).name}"
             if key not in expected or item["text"] != expected[key]["text"]:
                 raise ValueError(f"Caption/provenance mismatch: {key}")
-            if not item["text"].strip():
+            text = item["text"]
+            # A caption is a string, or a list sampled per step by the trainer
+            # (empty entries in a list are intentional caption dropout).
+            entries = [text] if isinstance(text, str) else list(text)
+            if not entries or not all(isinstance(entry, str) for entry in entries) \
+                    or not any(entry.strip() for entry in entries):
                 raise ValueError(f"Empty caption: {key}")
         total += len(dataset)
         print(f"{split}: {count} decoded RGB images and captions OK")
     if total != len(records):
         raise ValueError("Provenance total mismatch")
     print(f"Verified {total} examples; no skin-tone family crosses splits.")
+    if manifest.get("curated"):
+        curation = manifest["curation"]
+        print(f"Curated: {curation['excluded_count']} source entries excluded {curation['excluded_by_reason']}")
+    print(f"Caption mode: {manifest.get('caption_mode', 'template')}, dropout {manifest.get('caption_dropout', 0)}")
 
 
 if __name__ == "__main__":

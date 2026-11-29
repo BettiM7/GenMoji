@@ -17,11 +17,20 @@ import uuid
 
 
 from genmoji.models import PROFILES, dataset_path
+from genmoji.data import STYLE_SUFFIX
 
 
 MODEL = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 TRAINER = "examples/text_to_image/train_text_to_image_lora.py"
 VERSION = "0.35.1"
+
+# Recipe v2 (curated data + VLM captions). The v1 runs used rank 4, constant LR,
+# no warmup, no noise offset, no min-SNR weighting and no validation images.
+# A prompt outside the Text-to-Emoji v1 benchmark, so checkpoint selection
+# does not leak into evaluation.
+DEFAULT_VALIDATION_PROMPT = f"A cheerful cactus wearing sunglasses, {STYLE_SUFFIX}"
+# Values implied by training records written before these options existed.
+LEGACY_RECIPE = {"lr_scheduler": "constant", "warmup_steps": 0, "noise_offset": 0.0, "snr_gamma": 0.0}
 
 
 def add_arguments(parser):
@@ -34,11 +43,23 @@ def add_arguments(parser):
     parser.add_argument("--revision", default="main", help="Hub revision; resolved to a commit before training")
     parser.add_argument("--device", choices=["auto", "cuda", "mps", "cpu"], default="auto")
     parser.add_argument("--precision", choices=["auto", "no", "fp16", "bf16"], default="auto")
-    parser.add_argument("--steps", type=int, default=1000, help="Total optimizer updates, including resumed updates")
+    parser.add_argument("--steps", type=int, default=3000,
+                        help="Total optimizer updates, including resumed updates "
+                             "(3000 x batch 4 is about 7 epochs of the ~1,600-image curated train split)")
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--accumulation", type=int, default=4)
-    parser.add_argument("--rank", type=int, default=4)
+    parser.add_argument("--rank", type=int, default=32, help="LoRA rank; alpha equals rank in the trainer")
     parser.add_argument("--learning-rate", type=float, default=1e-4)
+    parser.add_argument("--lr-scheduler", default="cosine",
+                        choices=["constant", "constant_with_warmup", "cosine", "linear"])
+    parser.add_argument("--warmup-steps", type=int, default=100)
+    parser.add_argument("--noise-offset", type=float, default=0.05,
+                        help="Lets the model reach pure white backgrounds; 0 disables")
+    parser.add_argument("--snr-gamma", type=float, default=5.0,
+                        help="Min-SNR loss weighting; 0 disables")
+    parser.add_argument("--validation-prompt", default=DEFAULT_VALIDATION_PROMPT,
+                        help="Prompt rendered into TensorBoard after each epoch; empty string disables")
+    parser.add_argument("--validation-images", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint-every", type=int, default=50)
     parser.add_argument("--keep-checkpoints", type=int, default=3,
@@ -82,7 +103,7 @@ def validate_data(root, resolution=512):
         if (not isinstance(name, str) or Path(name).name != name
                 or not name.endswith(".png") or name in names):
             raise ValueError(f"Invalid or duplicate training filename: {name}")
-        if not isinstance(row.get("text"), str) or not row["text"].strip():
+        if not caption_ok(row.get("text")):
             raise ValueError(f"Missing training caption: {name}")
         if not (folder / name).is_file() or (folder / name).is_symlink():
             raise ValueError(f"Missing image or unsupported symlink: {name}")
@@ -92,6 +113,15 @@ def validate_data(root, resolution=512):
     if names != {p.name for p in folder.glob("*.png")}:
         raise ValueError("Training PNG files and metadata disagree")
     return manifest
+
+
+def caption_ok(text):
+    """A caption is a nonempty string, or a list of strings with at least one nonempty entry
+    (list entries are sampled per step by the trainer; empty entries are caption dropout)."""
+    if isinstance(text, str):
+        return bool(text.strip())
+    return (isinstance(text, list) and bool(text) and all(isinstance(item, str) for item in text)
+            and any(item.strip() for item in text))
 
 
 def resolve_resume(output, requested, steps):
@@ -152,12 +182,19 @@ def build_command(args, model_path, precision, resume):
         "image_column": "image", "caption_column": "text", "resolution": profile["resolution"],
         "train_batch_size": args.batch_size, "gradient_accumulation_steps": args.accumulation,
         "rank": args.rank, "learning_rate": args.learning_rate,
-        "lr_scheduler": "constant", "lr_warmup_steps": 0,
+        "lr_scheduler": args.lr_scheduler, "lr_warmup_steps": args.warmup_steps,
         "max_train_steps": args.steps, "seed": args.seed,
         "checkpointing_steps": args.checkpoint_every,
         "mixed_precision": precision, "dataloader_num_workers": 0,
         "output_dir": args.output.resolve(), "report_to": "tensorboard",
     }
+    if args.noise_offset:
+        options["noise_offset"] = args.noise_offset
+    if args.snr_gamma:
+        options["snr_gamma"] = args.snr_gamma
+    if args.validation_prompt:
+        options.update(validation_prompt=args.validation_prompt,
+                       num_validation_images=args.validation_images, validation_epochs=1)
     if resume:
         options["resume_from_checkpoint"] = resume
     command = [sys.executable, "-m", "genmoji.checkpoints",
@@ -186,7 +223,8 @@ def dataset_identity(root):
 
 def train(args):
     profile = configure(args)
-    for name in ("steps", "batch_size", "accumulation", "rank", "checkpoint_every", "keep_checkpoints"):
+    for name in ("steps", "batch_size", "accumulation", "rank", "checkpoint_every", "keep_checkpoints",
+                 "validation_images"):
         if getattr(args, name) < 1:
             raise ValueError(f"{name.replace('_', '-')} must be positive")
     if args.keep_every < 0:
@@ -195,6 +233,12 @@ def train(args):
         raise ValueError("keep-every must be a multiple of checkpoint-every")
     if not math.isfinite(args.learning_rate) or args.learning_rate <= 0:
         raise ValueError("learning-rate must be finite and positive")
+    if args.warmup_steps < 0:
+        raise ValueError("warmup-steps must be nonnegative")
+    for name in ("noise_offset", "snr_gamma"):
+        value = getattr(args, name)
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"{name.replace('_', '-')} must be finite and nonnegative")
     manifest = validate_data(args.data, profile["resolution"])
     resume = resolve_resume(args.output, args.resume, args.steps)
     if args.dry_run:
@@ -217,6 +261,12 @@ def train(args):
         for key in ("model", "rank", "learning_rate", "batch_size", "accumulation", "seed"):
             if previous["config"][key] != getattr(args, key):
                 raise ValueError(f"Cannot resume with changed {key}")
+        # Older records predate these options; compare against what those runs used.
+        for key, legacy in LEGACY_RECIPE.items():
+            recorded = previous["config"].get(key, legacy)
+            if recorded != getattr(args, key):
+                raise ValueError(f"Cannot resume with changed {key.replace('_', '-')}: "
+                                 f"the run used {recorded!r}; pass --{key.replace('_', '-')} {recorded}")
         if previous["dataset_identity"] != identity:
             raise ValueError("Cannot resume with changed training data")
         if previous["precision"] != precision or previous["device"] != device:
@@ -235,6 +285,9 @@ def train(args):
         "text_encoder/config.json", "text_encoder/model.safetensors",
         "unet/config.json", "unet/diffusion_pytorch_model.safetensors",
         "vae/config.json", "vae/diffusion_pytorch_model.safetensors",
+        # SD1.5's model_index lists these; the trainer's validation pipeline needs them
+        # present to load from this local snapshot. SDXL has neither, so nothing extra downloads.
+        "feature_extractor/*", "safety_checker/config.json", "safety_checker/model.safetensors",
     ])
     command = build_command(args, model_path, precision, resume)
     args.output.mkdir(parents=True, exist_ok=True)

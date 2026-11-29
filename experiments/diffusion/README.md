@@ -71,9 +71,25 @@ base VAE in FP32 for numerical stability. Start with a short pilot on your GPU;
 1024px SDXL requires substantially more memory than SD1.5, and the notebook's
 pilot is not a guarantee that it fits a T4. Use a larger GPU if needed.
 
-SD1.5 defaults remain 512px. Both families default to rank 4, learning rate 1e-4, microbatch 1, accumulation 4,
-1,000 updates and gradient checkpointing. CUDA uses FP16; MPS/CPU use FP32.
-Use `--help` for overrides, including `--no-gradient-checkpointing`.
+SD1.5 defaults remain 512px. Both families now use the **v2 recipe** on the
+curated, VLM-captioned dataset (`data/processed/openmoji-<res>-curated-vlm`,
+see [the dataset guide](../../docs/dataset.md#curated-v2-dataset-default-for-training)):
+rank 32, learning rate 1e-4 with a cosine schedule and 100 warmup steps,
+microbatch 1, accumulation 4, 3,000 updates (about 7 epochs), noise offset 0.05,
+min-SNR gamma 5, gradient checkpointing, and two validation images of a
+non-benchmark prompt after each epoch in TensorBoard. CUDA uses FP16; MPS/CPU use FP32.
+Outputs default to `outputs/diffusion/lora-v2` and `lora-sdxl-v2`.
+Use `--help` for overrides; `--noise-offset 0`, `--snr-gamma 0` and
+`--validation-prompt ""` disable those options.
+
+The v1 runs (rank 4, constant LR, no warmup, noise offset or min-SNR, full
+4,495-image set) stay resumable: pass `--data data/processed/openmoji-<res>-90-10
+--rank 4 --lr-scheduler constant --warmup-steps 0 --noise-offset 0 --snr-gamma 0`
+and their output folder. The launcher names any setting that differs from the record.
+
+On Vertex AI Workbench or Colab, use [colab_training.ipynb](colab_training.ipynb):
+it builds a Python 3.12 environment, curates the data, runs the one-time VLM
+captioning and trains or resumes the selected architecture.
 Launch the command directly in a single-GPU allocation; do not wrap it in
 `accelerate launch` or `torchrun`. On a two-GPU node, select one GPU using your
 cluster allocation or `CUDA_VISIBLE_DEVICES`.

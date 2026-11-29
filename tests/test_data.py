@@ -9,7 +9,7 @@ import unittest
 
 from PIL import Image
 
-from genmoji.data import family_key, prepare_dataset, prepare_svg
+from genmoji.data import build_captions, curate_rows, family_key, prepare_dataset, prepare_svg
 
 
 class DatasetTests(unittest.TestCase):
@@ -123,6 +123,62 @@ class DatasetTests(unittest.TestCase):
         with Image.open(output / "imagefolder" / row["file_name"]) as image:
             self.assertEqual(image.getpixel((36, 36)), (255, 0, 0))
         self.assertEqual(path.read_text(), original)
+
+    def test_curation_dedupes_skin_tones_filters_glyphs_and_caps_people(self):
+        rows = [
+            {"hexcode": "1F44D", "group": "people-body", "subgroups": "hand-fingers-closed"},
+            {"hexcode": "1F44D-1F3FB", "skintone": 1, "skintone_base_hexcode": "1F44D", "group": "people-body"},
+            {"hexcode": "1F1E6-1F1E8", "group": "flags", "subgroups": "country-flag"},
+            {"hexcode": "1F1E6", "group": "extras-unicode", "subgroups": "regional-indicator"},
+            {"hexcode": "1F550", "group": "travel-places", "subgroups": "time"},
+            # A toned family without a toneless base keeps exactly one variant.
+            {"hexcode": "1FAAA-1F3FB", "skintone": 1, "skintone_base_hexcode": "1FAAA", "group": "animals-nature"},
+            {"hexcode": "1FAAA-1F3FC", "skintone": 2, "skintone_base_hexcode": "1FAAA", "group": "animals-nature"},
+            {"hexcode": "1F436", "group": "animals-nature", "subgroups": "animal-mammal"},
+        ]
+        kept, excluded = curate_rows(rows, seed=42, people_fraction=0.5)
+        self.assertEqual([row["hexcode"] for row in kept], ["1F44D", "1FAAA-1F3FB", "1F436"])
+        self.assertEqual(excluded["1F44D-1F3FB"], "skin-tone variant")
+        self.assertEqual(excluded["1FAAA-1F3FC"], "skin-tone variant")
+        self.assertEqual(excluded["1F1E6-1F1E8"], "group:flags")
+        self.assertEqual(excluded["1F550"], "subgroup:time")
+        kept, excluded = curate_rows(rows, seed=42, people_fraction=0.25)
+        self.assertNotIn("1F44D", [row["hexcode"] for row in kept])
+        self.assertEqual(excluded["1F44D"], "people cap")
+
+    def test_caption_lists_weight_phrasings_and_dropout(self):
+        self.assertEqual(build_captions("robot"), "OpenMoji style emoji of robot, on a white background.")
+        captions = build_captions("robot", "a gray robot with a sad face", dropout=0.1)
+        self.assertEqual(len(captions), 20)
+        self.assertEqual(captions.count(""), 2)
+        self.assertEqual(captions.count("OpenMoji style emoji of a gray robot with a sad face, on a white background."), 8)
+        self.assertTrue(any(c.startswith("A gray robot") and c.endswith("white background") for c in captions))
+        self.assertEqual(build_captions("robot", None, 0.1).count(""), 2)
+
+    def test_curated_vlm_dataset_records_captions_and_rgba(self):
+        captions = self.root / "captions.jsonl"
+        captions.write_text("".join(json.dumps({"hexcode": row["hexcode"], "caption": f"A red square {i}.",
+                                                "model": "fixture-vlm"}) + "\n"
+                                    for i, row in enumerate(self.rows)))
+        output = self.root / "vlm"
+        manifest = prepare_dataset(self.source, output, resolution=16, curate=True, people_fraction=1.0,
+                                   captions=captions, caption_dropout=0.1, save_rgba=True)
+        self.assertEqual(manifest["curation"]["excluded_by_reason"], {"skin-tone variant": 1})
+        self.assertEqual(manifest["caption_models"], ["fixture-vlm"])
+        self.assertTrue((output / "provenance/excluded.json").is_file())
+        row = json.loads((output / "imagefolder/train/metadata.jsonl").read_text().splitlines()[0])
+        self.assertIsInstance(row["text"], list)
+        self.assertIn("OpenMoji style emoji of a red square", row["text"][0])
+        self.assertTrue(next((output / "rgba/train").glob("*.png")).is_file())
+        check_script = Path(__file__).resolve().parents[1] / "scripts/check_dataset.py"
+        result = subprocess.run([sys.executable, str(check_script), str(output)], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_missing_vlm_caption_is_rejected(self):
+        captions = self.root / "partial.jsonl"
+        captions.write_text(json.dumps({"hexcode": "1F600", "caption": "a red square"}) + "\n")
+        with self.assertRaisesRegex(ValueError, "no caption"):
+            prepare_dataset(self.source, self.root / "partial", resolution=8, curate=True, captions=captions)
 
     def test_defined_markers_are_preserved(self):
         svg = (
