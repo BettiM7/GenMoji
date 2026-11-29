@@ -9,7 +9,7 @@ import unittest
 
 from PIL import Image
 
-from genmoji.data import build_captions, curate_rows, family_key, prepare_dataset, prepare_svg
+from genmoji.data import build_captions, clean_caption, curate_rows, family_key, prepare_dataset, prepare_svg
 
 
 class DatasetTests(unittest.TestCase):
@@ -154,6 +154,15 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual(captions.count("OpenMoji style emoji of a gray robot with a sad face, on a white background."), 8)
         self.assertTrue(any(c.startswith("A gray robot") and c.endswith("white background") for c in captions))
         self.assertEqual(build_captions("robot", None, 0.1).count(""), 2)
+
+    def test_clean_caption_strips_background_outline_and_symbolism(self):
+        self.assertEqual(clean_caption("sheaf of rice, a sheaf with six yellow grains on a black stalk against a white background."),
+                         "sheaf of rice, a sheaf with six yellow grains on a black stalk")
+        self.assertEqual(clean_caption("fried shrimp, a curled orange shrimp, outlined in black, against a white background"),
+                         "fried shrimp, a curled orange shrimp")
+        self.assertEqual(clean_caption("reminder ribbon, a red ribbon with a small triangle, forming a reminder symbol"),
+                         "reminder ribbon, a red ribbon with a small triangle")
+        self.assertEqual(clean_caption("UFO, a gray saucer"), "UFO, a gray saucer")
 
     def test_curated_vlm_dataset_records_captions_and_rgba(self):
         captions = self.root / "captions.jsonl"

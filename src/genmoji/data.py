@@ -134,9 +134,24 @@ def load_captions(path: Path) -> tuple[dict[str, str], list[str]]:
     return captions, sorted(models)
 
 
+# Phrases the VLM sometimes adds despite its prompt. The background and outline are the
+# same in every image (the caption templates already say "on a white background"), and
+# "resembling ..." / "forming ..." tails restate the name instead of describing pixels.
+CAPTION_NOISE = (
+    r",?\s*(?:set )?(?:against|on) (?:a|the) (?:plain |solid )?white background",
+    r",?\s*(?:with|and) (?:a |thick |thin )?black outlines?",
+    r",?\s*outlined in black",
+    r",?\s*no face or expression",
+    r",?\s*(?:resembling|forming|representing|symbolizing) [^,]*$",
+    r"^a black and white drawing of ",
+)
+
+
 def clean_caption(caption: str) -> str:
     """Normalize a model caption into a lowercase-initial noun phrase without a final period."""
     caption = " ".join(caption.strip().strip('"').split()).rstrip(".").strip()
+    for pattern in CAPTION_NOISE:
+        caption = re.sub(pattern, "", caption, flags=re.IGNORECASE).strip(" ,")
     if len(caption) > 1 and caption[0].isupper() and caption[1].isupper():  # keep acronyms ("UFO")
         return caption
     return caption[:1].lower() + caption[1:]

@@ -218,6 +218,18 @@ checkpoint.mkdir(exist_ok=True)
             with self.assertRaisesRegex(ValueError, "BF16"):
                 select_device("cuda", "bf16")
 
+    def test_cuda_trainer_uses_only_environment_nvidia_libraries(self):
+        self.mocked_runtime()
+        wheel = self.root / "site/nvidia/cudnn/lib"
+        wheel.mkdir(parents=True)
+        with patch("genmoji.train_lora.select_device", return_value=("cuda", "fp16")), \
+                patch("genmoji.train_lora.sys.path", [str(self.root / "site")]), \
+                patch.dict("os.environ", {"LD_LIBRARY_PATH": "/usr/local/cuda/lib64"}), \
+                patch("genmoji.train_lora.subprocess.run") as run:
+            with self.assertRaises(RuntimeError):  # the mocked trainer exports no adapter
+                train(self.args)
+        self.assertEqual(run.call_args.kwargs["env"]["LD_LIBRARY_PATH"], str(wheel))
+
     def test_subprocess_failure_is_recorded(self):
         self.mocked_runtime()
         with patch("genmoji.train_lora.subprocess.run", side_effect=subprocess.CalledProcessError(1, "trainer")):

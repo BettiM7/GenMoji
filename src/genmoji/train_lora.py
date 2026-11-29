@@ -209,6 +209,23 @@ def build_command(args, model_path, precision, resume):
     return command
 
 
+def nvidia_library_path():
+    """LD_LIBRARY_PATH listing only this environment's NVIDIA wheel libraries.
+
+    PyTorch wheels ship cuDNN, NVRTC, cuBLAS and friends under site-packages/nvidia/*/lib.
+    cuDNN loads some sub-libraries (e.g. libcudnn_engines_runtime_compiled, which needs
+    NVRTC) with dlopen, so they are resolved through LD_LIBRARY_PATH rather than PyTorch's
+    RPATH. A system CUDA on that path (as on Vertex AI Workbench), or none at all, makes
+    convolutions fail with CUDNN_STATUS_SUBLIBRARY_LOADING_FAILED.
+    """
+    folders = []
+    for entry in sys.path:
+        root = Path(entry) / "nvidia"
+        if root.is_dir():
+            folders += [str(path) for path in sorted(root.glob("*/lib")) if path.is_dir()]
+    return ":".join(dict.fromkeys(folders))
+
+
 def dataset_identity(root):
     # Include actual image bytes as well as captions/settings so a changed local
     # PNG cannot silently reuse the identity of its source SVG.
@@ -314,6 +331,12 @@ def train(args):
     env["ACCELERATE_USE_CPU"] = "true" if device == "cpu" else "false"
     env["ACCELERATE_MIXED_PRECISION"] = precision
     env["ACCELERATE_TORCH_DEVICE"] = device
+    if device == "cuda":
+        library_path = nvidia_library_path()
+        if library_path:
+            env["LD_LIBRARY_PATH"] = library_path
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
     started = time.monotonic()
     print(shlex.join(command), flush=True)
     try:
