@@ -1,0 +1,84 @@
+{
+  "release": "17.0.0",
+  "metadata_entries": 4495,
+  "valid": 4495,
+  "excluded": 0,
+  "train": 4045,
+  "validation": 450,
+  "pilot": 192,
+  "pilot_ids_preserved": 192,
+  "pilot_ids_missing": [],
+  "seed": 42,
+  "split": {
+    "target_validation": 450,
+    "actual_validation": 450,
+    "family_count": 2066,
+    "pinned_pilot_families": 189,
+    "largest_family": 144
+  },
+  "exact_duplicate_groups": 207,
+  "exact_duplicate_extra_entries_retained": 247,
+  "near_duplicate_links": 8417,
+  "category_distribution": {
+    "all": {
+      "symbols": 224,
+      "extras-unicode": 137,
+      "activities": 85,
+      "flags": 270,
+      "travel-places": 219,
+      "food-drink": 131,
+      "animals-nature": 160,
+      "people-body": 2418,
+      "objects": 266,
+      "extras-openmoji": 405,
+      "component": 9,
+      "smileys-emotion": 171
+    },
+    "train": {
+      "symbols": 202,
+      "extras-unicode": 120,
+      "activities": 71,
+      "flags": 244,
+      "travel-places": 190,
+      "food-drink": 112,
+      "animals-nature": 145,
+      "people-body": 2222,
+      "objects": 227,
+      "extras-openmoji": 353,
+      "component": 8,
+      "smileys-emotion": 151
+    },
+    "validation": {
+      "symbols": 22,
+      "activities": 14,
+      "extras-unicode": 17,
+      "flags": 26,
+      "travel-places": 29,
+      "animals-nature": 15,
+      "food-drink": 19,
+      "objects": 39,
+      "extras-openmoji": 52,
+      "people-body": 196,
+      "smileys-emotion": 20,
+      "component": 1
+    },
+    "pilot": {
+      "activities": 24,
+      "animals-nature": 24,
+      "extras-openmoji": 24,
+      "food-drink": 24,
+      "objects": 24,
+      "people-body": 24,
+      "smileys-emotion": 24,
+      "travel-places": 24
+    }
+  },
+  "metadata_sha256": "ab181dd523021dfbe2b98a13d96ab384b7b3014d17815261bc267fb39d9a211b",
+  "script_sha256": "36300a66cc36392c2d813213acefed8df4caf747f8e31105abf1dc5009d4bc0a",
+  "curated_helper_sha256": "7c6fcff984fdafbee67927afcc0d927be6853ddd278ef2f23aae5357781c1e69",
+  "software": {
+    "python": "3.14.4",
+    "Pillow": "13.0.0",
+    "numpy": "2.5.5"
+  }
+}

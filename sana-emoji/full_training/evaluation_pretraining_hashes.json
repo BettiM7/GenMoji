@@ -1,0 +1,12 @@
+{
+  "full_config.yaml": "7b95366145282f66d226d284fa7229b5039de73b935d0bb24fe072797a9e901e",
+  "evaluation_protocol.json": "965d11761ceef6f22d5fae609bde75e72ba67d3337062f42aaf2bdfc92c04a05",
+  "EVALUATION_PROTOCOL.md": "7aac57aa4040f85f06acd670dbfce86c46216654dd3b0ed00b22161f7cbf94e4",
+  "validation_selection.json": "ad7eb9a0ea97dd4082e86c3d2ed032382414b715bb25f90ad73948c73d19fcb2",
+  "validation_selection.jsonl": "f722933a9fa6a7f4df02bb1ec4c940d5733f3697b3f0f7df5c9ba233539a2b24",
+  "development_prompts.json": "f209704193480bc4bc4aad65e964956c6d40b657e9106f6cda199e963abeaf00",
+  "human_review_worksheet.csv": "5f6e0ba54d2196eaa62d3fc63c559c9d646e0e29b41409de27ac5d8c8dae737a",
+  "human_review_key.json": "734b695edbf7add4b10e93e0df5daef47ce71927cab482ed0f594c7631959216",
+  "openmoji_style_references.png": "adb3d4c194cbe94d3fd24033a3ff7b0d45f6224ca0b8cd2ceac810c381bfaff1",
+  "evaluate_full.py": "14d40c19fb035a952d9d8bfedc7552fbfbda33daefb032af94d92cc2277f0ead"
+}

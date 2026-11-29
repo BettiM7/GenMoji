@@ -1,6 +1,8 @@
 # GenMoji: Sana baseline (Person 2)
 
-The separate [MPS LoRA feasibility report](TRAINING_FEASIBILITY.md) records the one-update diagnostic and its scheduler limitation. Baseline execution below remains unchanged.
+For the later Sana and Klein experiments, see the [results index](experiment_results/README.md). This page documents the pretrained Sana baseline.
+
+The [MPS LoRA feasibility report](TRAINING_FEASIBILITY.md) records the original diagnostic and the corrected training schedule smoke test.
 
 Reproducible pretrained text-to-emoji generation with Sana 600M at 512×512 on Apple Silicon. This baseline performs no training or sampling experiments. The original `sana-emoji/test_sana.py` is preserved.
 
@@ -62,7 +64,7 @@ No extra warmup images are generated. The first generation is marked cold; exclu
 
 Use original images for scoring and record all outcomes. Numerical seeds align benchmark IDs across models; they do not imply matching noise across architectures.
 
-## Local validation (2026-11-17)
+## Initial baseline validation (2026-11-17)
 
 Validated JSON/YAML contents, equal category counts, required example prompts, consistent suffixes, Python compilation, completion checks, settings conflicts and corrupt-image detection. Generated only the first three prompts at seed 42 on MPS: 4.54s (cold), 3.84s and 3.60s. Inspected `results/smoke_seed42/contact_sheet.png`; all images are 512×512 RGB. A repeat invocation skipped all three with no model load. These functional smoke results do not measure cross-model quality or benchmark speed.
 

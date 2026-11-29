@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>GenMoji blind review</title>
+<style>
+:root{font-family:system-ui,sans-serif;background:#f5f6f8;color:#192330}
+main{max-width:850px;margin:24px auto;padding:0 16px}
+header,nav,.image-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+section{background:white;border:1px solid #dbe0e8;border-radius:12px;padding:16px;margin:14px 0}
+#image{width:min(320px,100%);height:auto;object-fit:contain}
+#small{width:64px;height:64px;object-fit:contain}
+button,select,input,textarea{font:inherit;padding:5px}
+label{display:block;margin:8px 0}textarea{box-sizing:border-box;width:100%}
+button:focus-visible,select:focus-visible{outline:2px solid #2b648b}
+</style>
+<main>
+<header><h1>GenMoji blind review</h1><span id="position"></span></header>
+<label>Reviewer <input id="reviewer" autocomplete="off"></label>
+<nav><button id="prev">Previous</button><button id="next">Next</button><button id="export">Export review</button>
+<label>Import saved review <input type="file" id="import" accept="application/json"></label></nav>
+<p id="error" role="status"></p>
+<section><h2 id="prompt"></h2><div class="image-row"><img id="image" alt="Candidate image"><figure><img id="small" alt="Same image at emoji size"><figcaption>64 px</figcaption></figure></div></section>
+<section>
+<label>Emoji style at 64 px <select id="style">
+<option value="">Unrated</option><option value="1">1 · Not emoji-like</option><option value="2">2</option>
+<option value="3">3 · Partly emoji-like</option><option value="4">4</option><option value="5">5 · Clear, clean emoji</option>
+</select></label>
+<p>Score the action itself. Objects appearing together can still fail an action check.</p>
+<div id="elements"></div>
+<label>Visible artifacts <select id="artifacts"><option value="">Unrated</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+<label>Notes <textarea id="notes" rows="2"></textarea></label>
+</section>
+</main>
+<script>
+const data = __WORKSHEET__;
+const get = id => document.getElementById(id);
+let index = 0;
+function show(){
+  const current = data.images[index];
+  const rated = data.images.filter(r=>r.emoji_style_1_to_5!==null && r.expected_elements.every(e=>e.score!==null)).length;
+  get('position').textContent = `${index+1} / ${data.images.length} · ${rated} scored`;
+  get('prev').disabled = index===0;
+  get('next').disabled = index===data.images.length-1;
+  get('prompt').textContent=current.prompt;
+  get('image').src=get('small').src=current.image;
+  get('style').value=current.emoji_style_1_to_5 ?? '';
+  get('artifacts').value=current.artifacts ?? '';
+  get('notes').value=current.notes;
+  get('elements').replaceChildren(...current.expected_elements.map(element=>{
+    const label=document.createElement('label'), select=document.createElement('select');
+    label.append(`${element.value} `);
+    for(const [value,text] of [['','Unrated'],['1','Present'],['0','Absent or incorrect'],['NA','Unclear']]){
+      select.add(new Option(text,value));
+    }
+    select.value=element.score ?? '';
+    select.onchange=()=>{ element.score=select.value===''?null:select.value==='NA'?'NA':Number(select.value); };
+    label.append(select);return label;
+  }));
+}
+get('prev').onclick=()=>{index--;show()};
+get('next').onclick=()=>{index++;show()};
+get('style').onchange=event=>{data.images[index].emoji_style_1_to_5=event.target.value?Number(event.target.value):null};
+get('artifacts').onchange=event=>{data.images[index].artifacts=event.target.value||null};
+get('notes').oninput=event=>{data.images[index].notes=event.target.value};
+get('reviewer').oninput=event=>{data.reviewer=event.target.value};
+get('export').onclick=()=>{
+  const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=href;link.download='genmoji-review.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(href),1000);
+};
+get('import').onchange=async event=>{
+  if(!event.target.files.length)return;
+  try {
+    const saved=JSON.parse(await event.target.files[0].text());
+    if(saved.images.length!==data.images.length || saved.images.some((r,i)=>r.image!==data.images[i].image || r.prompt!==data.images[i].prompt))
+      throw Error('This review belongs to a different image set.');
+    data.images=saved.images;data.reviewer=saved.reviewer;get('reviewer').value=data.reviewer;
+    get('error').textContent='Saved review loaded.';show();
+  } catch(err){get('error').textContent=err.message}
+};
+show();
+</script>
+</html>

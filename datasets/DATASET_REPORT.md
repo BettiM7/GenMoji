@@ -1,103 +1,117 @@
-# Shared OpenMoji dataset report
+# Shared OpenMoji dataset report — full collection
 
-Prepared 2026-11-18 from the official [OpenMoji release 17.0.0](https://github.com/hfg-gmuend/openmoji/tree/17.0.0). No baseline images or evaluation prompts were modified. No model training or generated-image evaluation was performed.
+The main Sana dataset is now the **full OpenMoji 17.0.0 collection**. The earlier curated dataset remains an optional experimental subset, unchanged. Its original report is retained in [CURATED_DATASET_REPORT.md](CURATED_DATASET_REPORT.md).
 
-## Counts
+## Exact counts
 
 | Measure | Count |
 | --- | ---: |
-| Official metadata entries inspected | 4495 |
-| Original PNGs collected locally | 1190 |
-| Final eligible and selected PNGs | 1131 |
-| Metadata entries excluded | 3364 |
-| Training images | 1018 |
-| Validation images | 113 |
-| Pilot training images (subset of train) | 192 |
+| Official metadata entries | 4,495 |
+| Source PNGs available and valid | 4,495 |
+| Excluded missing/corrupted/unusable entries | **0** |
+| Training images | **4,045** |
+| Validation images | **450** |
+| Pilot training images | **192** |
+| Previous pilot IDs preserved | **192 of 192** |
 
-Counts reconcile as 4,495 metadata entries = 1,131 selected + 3,364 excluded. The original PNG cache also retains 59 files fetched during initial review that were excluded by the finalized policy; a fresh build needs only the final 1,131 PNGs. Originals are never overwritten by preprocessing. Older generated previews removed from the final selection are archived under originals/unused_previews; images/ contains exactly the selected set. The complete local dataset directory is approximately 59 MiB including originals, metadata, manifests and previews, rather than a large repository/archive clone.
+Validation is 10.011% of the collection (450/4495); 450 is the nearest integer to 10%. All whole related families stay together. No flags, symbols, skin-tone/gender/direction variants, brand illustrations, abstract icons or legitimate duplicate designs are excluded merely because of their category. All 4,495 PNG assets decoded successfully and produced nonblank training images. Missing upstream assets (HTTP 404/410), decoding failures, empty annotations or blank/unusable renderings would be recorded individually in exclusions.json. Network/time-out/server failures abort preparation rather than silently excluding an image. This build has an empty exclusion list.
 
-## Category coverage
+## Collection and preprocessing
 
-| Category | All | Train | Validation | Pilot |
+[Official pinned source](https://github.com/hfg-gmuend/openmoji/tree/17.0.0): color/618x618/<hexcode>.png, data/openmoji.json and LICENSE.txt from the same release. The full builder reuses local source bytes by copying them into the new full-collection directory, downloads only missing assets and never edits the curated originals. New original PNGs and the full original metadata are preserved under originals/.
+
+Images are composited over white, aspect-preserving resized/padded to **512×512**, and saved as RGB PNG using the same Lanczos preprocessing as the curated pipeline. Source artwork is not recolored, distorted or replaced. Flags and symbols retain their original design. Every selected record contains its original source ID, source URL, author and metadata, release, original/processed SHA-256, pixel SHA-256, perceptual hash, caption, category and split-group ID. report.json records source metadata hash, preparation/helper script hashes and software versions.
+
+Caption template remains:
+
+```text
+{official annotation}, OpenMoji emoji illustration, clean outlines, white background
+```
+
+Official annotations are used verbatim for every full-collection entry; no attributes are inferred and no metadata tags are expanded into captions. Unlike the legacy curated version, E148 uses its official annotation kehrwoche rather than that subset's reviewed broom-and-dustpan override. This changes that caption in the full-version pilot, not its image selection. The legacy pilot file remains unchanged.
+
+## Variant/duplicate grouping and deterministic split
+
+Seed: **42**. Each image is joined into connected components through:
+
+1. The official skin-tone base hexcode, or the code with tone modifiers/variation selectors removed.
+2. Existing normalized annotation-family logic, extended to remove explicit skin-tone qualifiers; gender, color, size and facing variants are related conservatively.
+3. Exact processed-pixel SHA-256 equality.
+4. Foreground-cropped perceptual similarity: 63-bit DCT hash Hamming distance ≤8 AND 32px foreground RGB mean absolute difference ≤12.
+
+All valid source IDs are retained, including exact duplicates. The result contains **207 exact-duplicate pixel groups**, representing **247 repeated-design entries beyond one representative**, and **8,417 visual-similarity links**. These links are conservative grouping heuristics, not proof of semantic equivalence. There are **2,066 connected families**; the largest contains **144 images**.
+
+Every family containing an existing pilot ID is forced into training (**189 anchored families**). The remaining families are ordered by SHA-256(seed:family-ID). A deterministic subset-sum selection chooses whole validation families to reach the nearest attainable 10% count without violating pilot anchors. This build reaches exactly the rounded target, **450**, with the remaining **4,045** in train. The 192 pilot entries retain their old ID order and all eight original category counts of 24. This intentionally constrains the holdout selection; it is not an unconstrained random split.
+
+No detected base family, normalized annotation family, exact duplicate group or recorded similarity edge crosses train/validation. General semantic concepts can still appear in both sets, and undetected similarity remains possible. Do not interpret this as an unseen-concept benchmark. Grouping may overmerge related but distinct designs, which reduces independence and should be disclosed.
+
+## Category distribution
+
+| Category | Full | Train | Validation | Pilot |
 | --- | ---: | ---: | ---: | ---: |
-| activities | 76 | 68 | 8 | 24 |
-| animals-nature | 160 | 144 | 16 | 24 |
-| extras-openmoji | 51 | 46 | 5 | 24 |
-| food-drink | 131 | 118 | 13 | 24 |
-| objects | 229 | 206 | 23 | 24 |
-| people-body | 174 | 157 | 17 | 24 |
-| smileys-emotion | 131 | 118 | 13 | 24 |
-| travel-places | 179 | 161 | 18 | 24 |
+| activities | 85 | 71 | 14 | 24 |
+| animals-nature | 160 | 145 | 15 | 24 |
+| component | 9 | 8 | 1 | 0 |
+| extras-openmoji | 405 | 353 | 52 | 24 |
+| extras-unicode | 137 | 120 | 17 | 0 |
+| flags | 270 | 244 | 26 | 0 |
+| food-drink | 131 | 112 | 19 | 24 |
+| objects | 266 | 227 | 39 | 24 |
+| people-body | 2418 | 2222 | 196 | 24 |
+| smileys-emotion | 171 | 151 | 20 | 24 |
+| symbols | 224 | 202 | 22 | 0 |
+| travel-places | 219 | 190 | 29 | 24 |
 
-Objects include clothing, tools, office/household items and instruments. Travel/places includes vehicles, buildings and recognizable weather/geographic illustrations. Selected extras are limited to animals, food, gardening and recognizable objects; brands/UI/flags are excluded. Pilot selection uses deterministic seed-42 hash ordering and category round-robin sampling: exactly 24 from each of eight categories. It deliberately oversamples smaller categories relative to the complete dataset, rather than representing raw frequency.
+The full collection is dominated by people/body variants (2,418 images). The preserved pilot is deliberately balanced over its original eight illustration categories, not representative of all twelve full-collection groups: it does not test the newly retained flags/symbols/skin-tone breadth. Duplicates and variants can upweight common visual structures in full-data training. These are now explicit experimental choices rather than hidden filtering.
 
-## Selection, duplicates and splits
+## Paths and manifests
 
-Exclusion reasons (each excluded metadata entry receives one reason):
+Active full dataset root: **datasets/openmoji-17.0.0-full/**.
 
-| Reason | Count |
-| --- | ---: |
-| abstract_emotion_symbol | 40 |
-| skin_tone_variant | 2030 |
-| complex_family_or_symbol_variants | 48 |
-| flags_symbols_components | 640 |
-| clock_variant | 40 |
-| text_or_symbol_content | 27 |
-| abstract_game_symbol | 5 |
-| text_symbol_or_branded_object | 15 |
-| extras_outside_illustration_scope | 353 |
-| gender_variant | 166 |
+- originals/openmoji.json and originals/png/: preserved upstream metadata and PNGs.
+- images/: all 4,495 processed inputs.
+- manifests/all.jsonl, train.jsonl, validation.jsonl, pilot_train.jsonl: full schema compatible with the existing Sana manifest loader.
+- manifests/curated_all.jsonl, curated_train.jsonl, curated_validation.jsonl: optional views of the original 1,131 selected IDs using the **new full-collection captions and split assignments**. Use these when comparing full versus curated training under the same holdout. They contain 1,131 / 992 / 139 entries respectively and do not overwrite the legacy manifests.
+- visualizations/train.png, validation.png, pilot_train.png: deterministic 64-image representative contact sheets; accompanying JSONs contain the complete displayed records/captions.
+- report.json, exclusions.json, near_duplicate_pairs.json, sample_pairs.json: counts, provenance, exclusions, grouping links and caption examples.
+- LICENSE.txt and ATTRIBUTION.md: source license and attribution/change notice.
 
-The implementation distinguishes actual skin-tone variants from the metadata skintone_combination field, which describes applicability and is not itself an actual skin tone. Gender-equivalent role/action captions are normalized; one ungendered/preferred representative is retained before pixel comparison. This metadata filtering removes redundant families before image duplicate checks.
+Legacy curated root: **datasets/openmoji-17.0.0/**. Its 1,131 images, 1,018/113 split, 192 pilot selection, metadata and manifests remain unchanged. Its historic split differs from the full split. Never train from a legacy split and then claim the new validation split was held out. Use the reindexed curated views above for a matched future subset comparison.
 
-Every candidate is white-composited and checked for exact pixel duplication. Perceptual features use foreground-cropped grayscale DCT hashes (63 AC bits) plus mean absolute RGB difference of foreground thumbnails. Pairs with Hamming distance ≤8 and RGB MAE ≤12 are considered related; stricter ≤2/≤4 pairs would be removed as near duplicates. After final semantic variant pruning, **no additional exact/strict near duplicates remained**. There are **32 conservative similarity links**, whose retained endpoints are joined into split groups rather than discarded as identical. See near_duplicate_pairs.json. These thresholds are heuristics, not proof that all semantic near-duplicates have been found.
-
-Split groups also join normalized annotation families (gender, color, size and facing-direction variants). Connected components are assigned deterministically with seed 42 and approximately 10% category-stratified validation targets. Whole groups stay in one split. Automated validation checks family and visual-link grouping, image/ID uniqueness, pilot membership and zero group overlap. General concepts can still overlap between train/validation; do not claim unseen-concept generalization. Preserve these manifests for both Sana and Stable Diffusion rather than letting each pipeline resplit.
-
-## Formatting and captions
-
-Source 618×618 PNGs are retained unchanged, including alpha. Processing composites on white, fits/pads aspect-preservingly to 512×512 using Lanczos and saves RGB PNG. It does not stretch non-square inputs. Each manifest records source metadata, author, release, original URL, original and processed SHA-256, pixel hash, perceptual hash, annotation, description, category, split and split-group ID.
-
-Captions use the official annotation as the description plus the constant phrase `OpenMoji emoji illustration, clean outlines, white background`. Tags are preserved as metadata but not appended because they may be nonvisual associations. No inferred colors, expressions or object attributes are invented. One reviewed caption override maps the culturally specific E148 annotation kehrwoche to the depicted broom and dustpan. Its original annotation is preserved.
-
-Examples:
-
-- `1FABF`: goose, OpenMoji emoji illustration, clean outlines, white background
-- `1FAD2`: olive, OpenMoji emoji illustration, clean outlines, white background
-- `270F`: pencil, OpenMoji emoji illustration, clean outlines, white background
-- `1F63B`: smiling cat with heart-eyes, OpenMoji emoji illustration, clean outlines, white background
-- `E148`: broom and dustpan, OpenMoji emoji illustration, clean outlines, white background
-
-Caption-to-image integrity is verified automatically through IDs, source metadata, exact caption construction and source/processed checksums. Representative 64-image train and 64-image validation contact sheets were visually inspected during iterative filtering; this is **not** an exhaustive manual audit of every source drawing. Remaining risks include upstream culturally specific labels, visually similar faces/poses, occasional lettering embedded in recognizable objects and imperfect semantic family matching. Review the pilot contact sheet before training, and version any further curation rather than silently changing a started run.
-
-## Artifacts and reuse
-
-All following paths are relative to datasets/openmoji-17.0.0/:
-
-- `originals/openmoji.json`: full upstream metadata (4,495 entries), preserved.
-- `originals/png/`: unmodified collected originals; `images/`: selected 512×512 RGB inputs.
-- `manifests/all.jsonl`, `train.jsonl`, `validation.jsonl`, `pilot_train.jsonl`.
-- `visualizations/pilot_train.png`, `validation.png`: representative contact sheets; companion JSON files contain every displayed caption/record.
-- `report.json`: counts, categories, preparation script hash, software versions and metadata hash.
-- `sample_pairs.json`: 16 deterministic representative image-caption records.
-- `exclusions.json`, `near_duplicate_pairs.json`: auditable selection decisions.
-- `LICENSE.txt`, `ATTRIBUTION.md`: original license and derived-image attribution.
-
-Manifest paths are relative to the dataset root, independent of Sana. Person 1 can load each RGB image via dataset_root / record['image'] and use record['caption'] verbatim. Read train/validation manifests directly and respect split_group; no Sana-specific tensors are stored in this shared dataset. SHA-256 values can verify copying between machines. Raw/processed PNG directories are ignored by Git and can be regenerated; manifests, metadata and reports are retained.
+All image paths are relative to the chosen dataset root; no Sana-specific latent tensors are stored here. Person 1 can reuse the same images, captions and assignments via these manifests. This task does not add an ImageFolder exporter or adopt main's different caption template/split logic. Derived PNG directories are ignored by Git; code, metadata, manifests, reports and visualizations remain available to commit.
 
 ## Reproduction and validation
 
-From the repository root, using the existing environment (Pillow 13.0.0, NumPy 2.5.5, Python 3.14.4; no new packages):
+From the repository root on flow_matching:
 
 ```bash
-sana-emoji/.venv/bin/python datasets/tools/prepare_openmoji.py --download
-sana-emoji/.venv/bin/python datasets/tools/prepare_openmoji.py --validate-only
+sana-emoji/.venv/bin/python datasets/tools/prepare_openmoji_full.py --download
+sana-emoji/.venv/bin/python datasets/tools/prepare_openmoji_full.py --validate-only
+sana-emoji/.venv/bin/python datasets/tools/test_openmoji_full.py
 ```
 
-Without --download, preparation rebuilds using cached originals. Missing files fail rather than silently reducing the dataset. Downloads use the pinned tag, eight workers, timeout/retry and temporary files; no entire repository/model download is required. Validation checks every selected original/image checksum, RGB dimensions, white corner, caption construction, exact duplicate absence and split relationships. All four JSONL manifests were byte-identical across an offline rebuild; selected images also passed their recorded hashes. Changes to filtering, software or preprocessing should produce a new version, not overwrite a running experiment's inputs.
+Without --download, preparation uses cached originals and refuses uncached entries instead of silently shrinking the collection. The builder relies on the existing curated metadata/license and pilot manifest to preserve the established pilot. To reproduce on a fresh clone, prepare the optional curated dataset first using its original documented command; then run the full builder. No dependency changes are required (existing Pillow, NumPy and standard-library code).
 
-## License and preservation
+Validation covers all source/image checksums, RGB dimensions, nonblank processing, caption-to-official-metadata equality, complete valid/excluded accounting, duplicate IDs, disjoint/complete split membership, family and similarity-link isolation, optional curated views and pilot containment. Three control tests cover variant/duplicate grouping, pilot anchoring, input-order independence and indivisible-family behavior. An offline rebuild is checked against prior full-manifest SHA-256 values. Contact sheets are representative visual QA, not an exhaustive manual review of 4,495 caption/image pairs.
 
-Emojis designed by [OpenMoji](https://openmoji.org/), HfG Schwäbisch Gmünd and contributors. Source graphics and processed derivatives/contact sheets retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) attribution; per-item authors and modifications are recorded. Preserve LICENSE.txt and ATTRIBUTION.md when sharing. This records the asset license, not a separate legal conclusion about trained weights.
+## Training compatibility and limits
 
-`datasets/preservation_hashes.json` records 110 protected baseline, feasibility, shared-config and inference files. Their contents were verified unchanged after this task. See `sana-emoji/pilot/PILOT_PLAN.md` for proposed training and its validation limits.
+**The existing pilot trainer needs no Python code changes.** The new `sana-emoji/pilot/pilot_config_full.yaml` points at the new root, preserved 192-image pilot manifest and full validation manifest, with a separate output directory. The old pilot configuration and its fixed validation plan remain unchanged. A dry run with the new configuration validates inputs and succeeds without loading Sana or performing optimizer updates:
+
+```bash
+sana-emoji/.venv/bin/python sana-emoji/pilot/train_pilot.py   --config sana-emoji/pilot/pilot_config_full.yaml
+```
+
+The new configuration still selects **192**, not 4,045, training images. For a future full-data experiment, point train_manifest at the full train.jsonl in a separately reviewed run configuration. The trainer currently imposes a hard maximum of **200 updates**. At batch size 1 that is only about 4.9% of the full train set, so a meaningful longer full-data experiment needs a separately authorized budget/code review. Do not start that run by assuming the pilot config trains the full collection.
+
+Frozen feature caching over 4,045 captions would require roughly **10.5 GiB disk** in fp32, plus preprocessing time; the 192-image pilot remains around 0.5 GiB. Frozen encoders are still used sequentially on MPS. No full-data cache, model loading, inference, training or sampling experiment was executed here. Multi-step pilot runtime/resume limitations from PILOT_PLAN.md still apply.
+
+Full-collection validation prompts are selected deterministically by the existing validation script from the new manifest when passed the new config. They differ from the legacy four-prompt validation plan. The shared 30 evaluation prompts and baseline results remain unchanged. Do not resume an old pilot with new manifests: fingerprints intentionally reject that mismatch; use the new isolated output path.
+
+## Licensing and preservation
+
+Emojis designed by [OpenMoji](https://openmoji.org/), HfG Schwäbisch Gmünd and contributors. Graphics and derived assets retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) attribution. Full original license and per-item authors/source URLs are preserved. This is not a legal determination of trained-adapter licensing.
+
+The expansion preservation manifest hashes the legacy curated dataset, shared evaluation inputs, baseline/feasibility results, existing pilot code/configuration and documentation. No main-branch files are edited; no branch switch, commit or push is performed. Validation outcomes are recorded in datasets/full_expansion_checks.json.
+
+Local Git visibility note: existing .git/info/exclude rules ignore entire /datasets/ and /sana-emoji/ directories. Newly created full-builder scripts, manifests and configuration therefore do not appear as untracked files in ordinary git status. These local rules were left unchanged. Review them before a future authorized commit so source/metadata are included while image payloads remain excluded. No files were staged or committed here.

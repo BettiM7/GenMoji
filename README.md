@@ -1,27 +1,42 @@
 # GenMoji
 
-University Generative AI project for text-to-emoji generation.
-
-Shared data: [OpenMoji dataset report](datasets/DATASET_REPORT.md). Proposed adaptation: [bounded Sana pilot plan](sana-emoji/pilot/PILOT_PLAN.md). The pilot is prepared but has not been run.
+University Generative AI project for text-to-emoji generation. This branch contains the flow-matching experiments on Sana and FLUX.2 Klein with OpenMoji style adaptation. Start with the [experiment findings and blind reviewer handoff](sana-emoji/experiment_results/README.md).
 
 ```text
 GenMoji/
-├── shared/                  # Team prompts, configuration and evaluation protocol
-├── sana-emoji/              # Person 2: Sana flow-matching baseline
-│   ├── run_sana_baseline.py
-│   ├── test_sana.py          # Original working test
-│   ├── requirements-baseline.txt
-│   ├── README.md            # Setup, execution and validation details
-│   └── results/             # Generated images and metadata (ignored by Git)
-└── work_split.md            # Team responsibilities
+├── shared/                      # Frozen prompts, seeds, and evaluation protocol
+├── datasets/
+│   ├── openmoji-17.0.0-full/     # Full collection manifests and provenance
+│   ├── openmoji-17.0.0/          # Historical curated subset
+│   └── tools/                   # Dataset preparation and validation
+├── sana-emoji/
+│   ├── run_sana_baseline.py      # Pretrained Sana baseline
+│   ├── feasibility/             # One-update training diagnostics
+│   ├── pilot/                   # Bounded adaptation experiments
+│   │   ├── composition/         # Caption comparison
+│   │   ├── sana_1600m/           # Larger Sana configuration
+│   │   └── klein/               # Klein training and blind review tools
+│   ├── full_training/
+│   │   └── benchmark/           # Matched generation and scoring scripts
+│   └── experiment_results/      # Findings, metrics, and selected figures
+└── work_split.md                # Team responsibilities
 ```
 
-Keep model-specific scripts, dependencies and results inside their contribution folder. Keep common evaluation inputs in `shared/`.
+| Folder | Contents |
+| --- | --- |
+| [shared/](shared/) | Frozen 30-prompt benchmark, three seed IDs, and shared evaluation protocol |
+| [datasets/](datasets/README.md) | OpenMoji manifests, provenance, licensing, dataset preparation and validation |
+| [sana-emoji/](sana-emoji/README.md) | Baseline setup and generation |
+| [sana-emoji/pilot/](sana-emoji/pilot/README.md) | LoRA feasibility follow-ups, bounded Sana training, caption pilot, and Klein experiment |
+| [sana-emoji/full_training/](sana-emoji/full_training/README.md) | Full OpenMoji training run and matched benchmark scripts |
+| [sana-emoji/experiment_results/](sana-emoji/experiment_results/README.md) | Shareable results, selected figures, and review handoff |
 
-See [Sana setup and usage](sana-emoji/README.md).
+From the repository root, validate the shared benchmark without loading a model:
 
 ```bash
-cd sana-emoji
-source .venv/bin/activate
-python run_sana_baseline.py --limit 3 --seeds 42 --output-dir results/smoke_seed42 --local-files-only
+sana-emoji/.venv/bin/python sana-emoji/run_sana_baseline.py --validate-only
 ```
+
+For a fresh clone, use the [Sana setup instructions](sana-emoji/README.md#setup) and [dataset reconstruction instructions](datasets/README.md). Raw OpenMoji images, local model weights, feature caches, run directories, and blind review bundles are kept locally. The versioned manifests identify the sources and checksums needed to reconstruct the dataset.
+
+Team responsibilities are in [work_split.md](work_split.md).

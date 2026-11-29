@@ -1,0 +1,22 @@
+{
+  "seeds": [42, 123],
+  "width": 512,
+  "height": 512,
+  "steps": 20,
+  "guidance_scale": 4.5,
+  "style_suffix": ", flat vector emoji style, simple shapes, clean outlines, white background",
+  "conditions": {
+    "pretrained": {"scale": 0},
+    "style_reference": {"checkpoint": "sana-emoji/full_training/runs/openmoji_full_rank4_epoch1_v1/checkpoints/step_001000", "scale": 0.35},
+    "original": {"checkpoint": "sana-emoji/pilot/runs/composition_caption_original_v1/checkpoints/step_000128", "scale": 1},
+    "descriptive": {"checkpoint": "sana-emoji/pilot/runs/composition_caption_descriptive_v1/checkpoints/step_000128", "scale": 1}
+  },
+  "prompts": [
+    {"id": "lift", "text": "A red panda lifting a black barbell above its head", "action": "Black barbell visibly supported by the red panda above its head"},
+    {"id": "row", "text": "A green frog rowing a brown boat with an oar", "action": "Frog visibly holding an oar while sitting in the boat"},
+    {"id": "shake", "text": "Two smiling raccoons shaking hands", "action": "Two raccoons visibly clasping each other's paws"},
+    {"id": "write", "text": "An orange cat writing on white paper with a pencil", "action": "Cat visibly holding a pencil with the point at the paper"},
+    {"id": "handover", "text": "A small fox handing a blue balloon to a smiling turtle", "action": "The fox visibly offers the balloon string and the turtle visibly reaches for or holds it"},
+    {"id": "read", "text": "A friendly toaster reading a map beside a green bicycle", "action": "Recognizable toaster faces an open map beside a distinct green bicycle"}
+  ]
+}

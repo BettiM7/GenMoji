@@ -1,0 +1,184 @@
+{
+  "sana_full_openmoji_run": {
+    "optimizer_updates": 4045,
+    "unique_training_images": 4045,
+    "training_mean_loss": 0.2598122241265602,
+    "runtime": {
+      "steps": 4045,
+      "status": "complete",
+      "total_process_seconds": 4943.794388375012,
+      "peak_driver_bytes": 13374308352,
+      "peak_allocated_bytes": 10697923328
+    },
+    "validation_losses": [
+      {
+        "step": 0,
+        "mean_loss": 0.36766053864266723
+      },
+      {
+        "step": 1000,
+        "mean_loss": 0.31421828136080876
+      },
+      {
+        "step": 2000,
+        "mean_loss": 0.3008194346912205
+      },
+      {
+        "step": 3000,
+        "mean_loss": 0.29826224548742175
+      },
+      {
+        "step": 4045,
+        "mean_loss": 0.29444366332609206
+      }
+    ]
+  },
+  "sana_0_6b_candidate_batch": {
+    "condition": "Sana 0.6B, step 1000, LoRA strength 0.35",
+    "review": "One unblinded reviewer, using archived outputs and a fixed candidate order; ambiguous details fail.",
+    "seed_order": [
+      42,
+      123,
+      456
+    ],
+    "category_results": {
+      "attributes": {
+        "adherence_any": 8,
+        "adherence_first": 6,
+        "pass_any": 8,
+        "pass_first": 6,
+        "pass_first_two": 7,
+        "prompts": 10,
+        "rescued": 2,
+        "style_any": 10,
+        "style_first": 10
+      },
+      "overall": {
+        "adherence_any": 19,
+        "adherence_first": 13,
+        "pass_any": 19,
+        "pass_first": 13,
+        "pass_first_two": 18,
+        "prompts": 30,
+        "rescued": 6,
+        "style_any": 30,
+        "style_first": 30
+      },
+      "relationships": {
+        "adherence_any": 1,
+        "adherence_first": 0,
+        "pass_any": 1,
+        "pass_first": 0,
+        "pass_first_two": 1,
+        "prompts": 10,
+        "rescued": 1,
+        "style_any": 10,
+        "style_first": 10
+      },
+      "simple": {
+        "adherence_any": 10,
+        "adherence_first": 7,
+        "pass_any": 10,
+        "pass_first": 7,
+        "pass_first_two": 10,
+        "prompts": 10,
+        "rescued": 3,
+        "style_any": 10,
+        "style_first": 10
+      }
+    },
+    "mean_serial_inference_seconds": {
+      "1": 3.790857426498163,
+      "2": 7.579492812600802,
+      "3": 11.332796245900681
+    }
+  },
+  "adapted_sana_pair": {
+    "models": {
+      "0.6B": {
+        "images": 90,
+        "mean_warm_seconds": 3.7582052055510218,
+        "near_white_corners": {
+          "all": 84,
+          "attributes": 30,
+          "relationships": 27,
+          "simple": 27
+        },
+        "sampled_peak_driver_bytes": null
+      },
+      "1.6B": {
+        "images": 90,
+        "mean_warm_seconds": 8.098271820101218,
+        "near_white_corners": {
+          "all": 81,
+          "attributes": 26,
+          "relationships": 28,
+          "simple": 27
+        },
+        "sampled_peak_driver_bytes": 17640046592
+      }
+    },
+    "white_background_proxy": "Each 16x16 corner must be >=95% pixels whose RGB channels are all >=245."
+  },
+  "klein": {
+    "baseline": {
+      "model": "mflux-community/flux-2-klein-base-4b-mflux-q8",
+      "model_revision": "eba2ef41e5ac332b91f845f297086b23925e683d",
+      "quantization_bits": 8,
+      "steps": 28,
+      "guidance_scale": 4.0,
+      "resolution": [
+        512,
+        512
+      ],
+      "mflux_version": "0.24.0",
+      "mlx_version": "0.32.5",
+      "adapter_sha256": null,
+      "benchmark_sha256": "d3ceb00a3153359af15783539937893c7cb6d1017c0321735a1a8cb8e01fd62d",
+      "scheduler": "flow_match_euler_discrete",
+      "images": 20,
+      "new_images": 20,
+      "mean_seconds": 93.29553702285048,
+      "peak_mlx_bytes": 8450347896
+    },
+    "adapted": {
+      "model": "mflux-community/flux-2-klein-base-4b-mflux-q8",
+      "model_revision": "eba2ef41e5ac332b91f845f297086b23925e683d",
+      "quantization_bits": 8,
+      "steps": 28,
+      "guidance_scale": 4.0,
+      "resolution": [
+        512,
+        512
+      ],
+      "mflux_version": "0.24.0",
+      "mlx_version": "0.32.5",
+      "adapter_sha256": "a62bcca3fef2165126e758c3b2c8b59c92ece832e3caf717d991dbc5ae10943f",
+      "benchmark_sha256": "d3ceb00a3153359af15783539937893c7cb6d1017c0321735a1a8cb8e01fd62d",
+      "scheduler": "flow_match_euler_discrete",
+      "images": 10,
+      "new_images": 10,
+      "mean_seconds": 97.25009839569975,
+      "peak_mlx_bytes": 8537839224
+    },
+    "pilot": {
+      "updates": 32,
+      "training_set": 32,
+      "mean_loss": 0.09602319484110922,
+      "sampled_peak_mlx_bytes": 10989518194,
+      "duration": "3 minutes and 38 seconds",
+      "adapter_sha256": "a62bcca3fef2165126e758c3b2c8b59c92ece832e3caf717d991dbc5ae10943f"
+    },
+    "verified_blind_packages": {
+      "sana-full": 180,
+      "relationships-with-klein-pretrained": 60,
+      "relationships-with-klein-adapted-42": 30
+    },
+    "visual_review": {
+      "preserved": "Cyclist holds the balloon in both Klein versions. The robot still offers the flower to the cat.",
+      "degraded": "The octopus goes from three yellow stars to two. The astronaut's suit and the robot-penguin scene lose identifying details. The toaster is barely recognizable.",
+      "style": "Flat fills and thick black outlines make several subjects far more icon-like at 64 pixels.",
+      "limitations": "Single seed for the adapted Klein comparison; informal visual observations; precision and sampler differ across architectures. Independent review pending."
+    }
+  }
+}

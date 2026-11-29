@@ -1,0 +1,15 @@
+{
+  "counts": {
+    "valid": 4495,
+    "excluded": 0,
+    "train": 4045,
+    "validation": 450,
+    "pilot": 192,
+    "pilot_ids_preserved": 192
+  },
+  "protected_files_unchanged": 2508,
+  "rebuild_manifests_identical": true,
+  "split_tests_passed": 3,
+  "training_or_inference_executed": false,
+  "main_modified": false
+}

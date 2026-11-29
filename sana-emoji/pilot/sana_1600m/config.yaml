@@ -1,0 +1,16 @@
+model_id: Efficient-Large-Model/Sana_1600M_512px_diffusers
+revision: 3cd2e03a6210b8acc4390e8ffcd76e6e3b899e57
+dataset_root: datasets/openmoji-17.0.0-full
+train_manifest: datasets/openmoji-17.0.0-full/manifests/pilot_train.jsonl
+validation_manifest: datasets/openmoji-17.0.0-full/manifests/validation.jsonl
+output_dir: sana-emoji/pilot/runs/sana_1600m_openmoji_rank4_v1
+max_steps: 200
+checkpoint_steps:
+- 1
+- 200
+rank: 4
+alpha: 4
+batch_size: 1
+dtype: float32
+learning_rate: 0.0001
+seed: 42

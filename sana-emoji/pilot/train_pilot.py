@@ -75,7 +75,7 @@ class MemoryMonitor:
     def __exit__(self,*args):
         self.sample(); self.stop.set(); self.thread.join()
 
-def train(cfg, rows, identity, fingerprint, output, resume):
+def train(cfg, rows, identity, fingerprint, output, resume, stop_at=None, verify_resume=False):
     # Reuse the isolated, already verified PEFT; baseline environment remains untouched.
     sys.path.insert(0,str(ROOT/'sana-emoji/feasibility/vendor'))
     import numpy as np
@@ -86,6 +86,14 @@ def train(cfg, rows, identity, fingerprint, output, resume):
     from peft import LoraConfig
     from peft.utils import get_peft_model_state_dict, set_peft_model_state_dict
     from safetensors.torch import load_file, save_file
+    def equal_state(a,b):
+        if isinstance(a,torch.Tensor): return isinstance(b,torch.Tensor) and torch.equal(a.detach().cpu(),b.detach().cpu())
+        if isinstance(a,dict): return a.keys()==b.keys() and all(equal_state(a[k],b[k]) for k in a)
+        if isinstance(a,(list,tuple)): return len(a)==len(b) and all(equal_state(x,y) for x,y in zip(a,b))
+        return a==b
+    target = cfg['max_steps'] if stop_at is None else stop_at
+    if not 1<=target<=cfg['max_steps']: raise ValueError('Stop target must be within cumulative run budget')
+    process_start=time.perf_counter()
     if not torch.backends.mps.is_available(): raise RuntimeError('MPS required; no CPU fallback')
     if os.environ.get('PYTORCH_ENABLE_MPS_FALLBACK','0')!='0': raise RuntimeError('CPU fallback must be disabled')
     if any(k in os.environ for k in ('PYTORCH_MPS_HIGH_WATERMARK_RATIO','PYTORCH_MPS_LOW_WATERMARK_RATIO')):
@@ -113,18 +121,26 @@ def train(cfg, rows, identity, fingerprint, output, resume):
             # Only load this locally produced, trusted pickle; never untrusted downloads.
             resume_state=torch.load(latest/'state.pt',map_location='cpu',weights_only=False)
             step=resume_state['step']
-        if step>=cfg['max_steps']:
+        if verify_resume and resume_state is None: raise RuntimeError('No checkpoint to verify')
+        if step>=target and not verify_resume:
             print(f'Already complete: {step} steps. No model load or update.'); return
+        if resume_state:
+            if resume_state.get('data_position')!=step: raise RuntimeError('Saved sampling position mismatch')
+            if resume_state.get('next_sample_id')!=sample_for_step(rows,step,cfg['seed'])['id']: raise RuntimeError('Next sample mismatch')
         torch.manual_seed(cfg['seed'])
-        pipe=SanaPipeline.from_pretrained(cfg['model_id'],revision=cfg['revision'],variant='fp16',torch_dtype=torch.float32,local_files_only=True)
-        for component in (pipe.transformer,pipe.text_encoder,pipe.vae): component.requires_grad_(False)
-        scheduler=FlowMatchEulerDiscreteScheduler.from_pretrained(cfg['model_id'],subfolder='scheduler',revision=cfg['revision'],local_files_only=True)
-        # Cache frozen features one sample at a time. No model compute occurs on CPU.
         cache=output/'feature_cache'; cache.mkdir(exist_ok=True)
-        missing=[r for r in rows if not (cache/f'{r["id"]}.safetensors').exists()]
+        # Cache only samples needed by this authorized stage; future stages extend the cache.
+        needed={sample_for_step(rows,i,cfg['seed'])['id'] for i in range(step,target)} if not verify_resume else set()
+        missing=[r for r in rows if r['id'] in needed and not (cache/f'{r["id"]}.safetensors').exists()]
+        components={} if missing else {'text_encoder':None,'tokenizer':None,'vae':None}
+        pipe=SanaPipeline.from_pretrained(cfg['model_id'],revision=cfg['revision'],variant='fp16',torch_dtype=torch.float32,local_files_only=True,**components)
+        for component in (pipe.transformer,pipe.text_encoder,pipe.vae):
+            if component is not None: component.requires_grad_(False)
+        scheduler=FlowMatchEulerDiscreteScheduler.from_pretrained(cfg['model_id'],subfolder='scheduler',revision=cfg['revision'],local_files_only=True)
         if missing:
             pipe.text_encoder.to('mps',dtype=torch.float32)
             for r in missing:
+                print(f'Caching caption {r["id"]}',flush=True)
                 with torch.no_grad():
                     emb,mask,_,_=pipe.encode_prompt(r['caption'],do_classifier_free_guidance=False,device='mps',max_sequence_length=300,complex_human_instruction=None)
                 save_file({'embeds':emb.cpu().contiguous(),'mask':mask.cpu().contiguous()},cache/f'{r["id"]}.text.safetensors')
@@ -133,6 +149,7 @@ def train(cfg, rows, identity, fingerprint, output, resume):
         if missing:
             pipe.vae.to('mps',dtype=torch.float32)
             for r in missing:
+                print(f'Caching latent {r["id"]}',flush=True)
                 with Image.open(ROOT/cfg['dataset_root']/r['image']) as im:
                     pixels=torch.from_numpy(np.array(im,dtype=np.float32)/127.5-1).permute(2,0,1).unsqueeze(0).to('mps')
                 with torch.no_grad(): latent=pipe.vae.encode(pixels).latent*pipe.vae.config.scaling_factor
@@ -160,10 +177,19 @@ def train(cfg, rows, identity, fingerprint, output, resume):
             if set(restored)!=set(saved_adapter) or any(not torch.equal(restored[k].detach().cpu(),v) for k,v in saved_adapter.items()):
                 raise RuntimeError('Adapter reload mismatch')
             optimizer.load_state_dict(resume_state['optimizer'])
+            if not equal_state(optimizer.state_dict(),resume_state['optimizer']): raise RuntimeError('Optimizer restore mismatch')
             torch.set_rng_state(resume_state['cpu_rng']); torch.mps.set_rng_state(resume_state['mps_rng'])
             noise_rng.set_state(resume_state['noise_rng'])
+            if not (torch.equal(torch.get_rng_state(),resume_state['cpu_rng']) and torch.equal(torch.mps.get_rng_state(),resume_state['mps_rng']) and torch.equal(noise_rng.get_state(),resume_state['noise_rng'])):
+                raise RuntimeError('RNG restore mismatch')
+            if verify_resume:
+                verification={'step':step,'optimizer_updates_performed':0,'adapter_exact':True,'optimizer_exact':True,'rng_exact':True,
+                              'data_position':step,'next_sample_id':sample_for_step(rows,step,cfg['seed'])['id'],'checkpoint_checksums_valid':True,
+                              'seconds':time.perf_counter()-process_start,'peak_driver_bytes':memory.peak_driver}
+                (output/f'resume_verification_{step:06d}.json').write_text(json.dumps(verification,indent=2))
+                print(json.dumps(verification),flush=True); return
         # Commit EVERY update for safe resume. Named 50/100/200 checkpoints remain available.
-        for next_step in range(step+1,cfg['max_steps']+1):
+        for next_step in range(step+1,target+1):
             r=sample_for_step(rows,next_step-1,cfg['seed'])
             tensors=load_file(cache/f'{r["id"]}.safetensors')
             x=tensors['latents'].to('mps'); emb=tensors['embeds'].to('mps'); mask=tensors['mask'].to('mps')
@@ -183,20 +209,24 @@ def train(cfg, rows, identity, fingerprint, output, resume):
             if not any(p.grad.count_nonzero().item() for p in params): raise RuntimeError('All gradients zero')
             norm=torch.nn.utils.clip_grad_norm_(params,1.)
             if not torch.isfinite(norm).item(): raise RuntimeError('Nonfinite gradient norm')
+            before=[p.detach().cpu().clone() for p in params]
             in_flight=output/'update_in_flight.json'
             with in_flight.open('x') as f: json.dump({'step':next_step},f)
             optimizer.step(); torch.mps.synchronize(); seconds=time.perf_counter()-start
             if any(not torch.isfinite(p).all().item() for p in params): raise RuntimeError('Nonfinite updated weight')
+            changed=sum(not torch.equal(old,p.detach().cpu()) for old,p in zip(before,params))
+            if not changed: raise RuntimeError('No LoRA parameter changed')
             memory.sample()
             metrics={'step':next_step,'id':r['id'],'loss':loss.item(),'gradient_norm':norm.item(),'seconds':seconds,'sigma':sigma.item(),
-                     'peak_driver_bytes':memory.peak_driver,'peak_allocated_bytes':memory.peak_allocated}
+                     'peak_driver_bytes':memory.peak_driver,'peak_allocated_bytes':memory.peak_allocated,'changed_tensors':changed}
             tmp=checkpoints/f'.step_{next_step:06d}.tmp'; tmp.mkdir()
             state={k:v.detach().cpu().contiguous() for k,v in get_peft_model_state_dict(model).items()}
             SanaPipeline.save_lora_weights(tmp/'adapter',transformer_lora_layers=state)
             saved=load_file(tmp/'adapter/pytorch_lora_weights.safetensors')
             if any(not torch.equal(saved['transformer.'+k],v) for k,v in state.items()):
                 raise RuntimeError('Adapter serialization mismatch')
-            torch.save({'step':next_step,'optimizer':optimizer.state_dict(),'cpu_rng':torch.get_rng_state(),
+            torch.save({'step':next_step,'data_position':next_step,'next_sample_id':sample_for_step(rows,next_step,cfg['seed'])['id'],
+                        'optimizer':optimizer.state_dict(),'cpu_rng':torch.get_rng_state(),
                         'mps_rng':torch.mps.get_rng_state(),'noise_rng':noise_rng.get_state()},tmp/'state.pt')
             (tmp/'metrics.json').write_text(json.dumps(metrics,indent=2))
             names=['state.pt','metrics.json','adapter/pytorch_lora_weights.safetensors']
@@ -212,20 +242,26 @@ def train(cfg, rows, identity, fingerprint, output, resume):
                 old_step=int(old.name.split('_')[1])
                 if old_step!=next_step and old_step not in cfg['checkpoint_steps']:
                     shutil.rmtree(old)
-        (output/'complete.json').write_text(json.dumps({'steps':cfg['max_steps'],'status':'complete'}))
+        (output/f'stage_{target:06d}.json').write_text(json.dumps({'steps':target,'status':'complete' if target==cfg['max_steps'] else 'awaiting_authorization',
+            'total_process_seconds':time.perf_counter()-process_start,'peak_driver_bytes':memory.peak_driver,'peak_allocated_bytes':memory.peak_allocated},indent=2))
+        if target==cfg['max_steps']: (output/'complete.json').write_text(json.dumps({'steps':target,'status':'complete'}))
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--config',type=Path,default=Path(__file__).with_name('pilot_config.yaml'))
     p.add_argument('--output-dir',type=Path)
     p.add_argument('--train',action='store_true'); p.add_argument('--resume',action='store_true')
+    p.add_argument('--stop-at',type=int,help='Cumulative authorized stop; does not alter the immutable run configuration')
+    p.add_argument('--verify-resume',action='store_true',help='Restore and verify checkpoint, optimizer, sampler and RNG without any updates')
     args=p.parse_args(); cfg,rows,identity,fingerprint=plan(args.config)
     output=(args.output_dir or ROOT/cfg['output_dir']).resolve()
     # Always isolate pilot artifacts, including caches, from baseline and feasibility paths.
     pilot_root=(ROOT/'sana-emoji/pilot/runs').resolve()
     if not output.is_relative_to(pilot_root) or output==pilot_root: p.error('Output must be a named directory inside sana-emoji/pilot/runs')
-    if not args.train:
+    if args.stop_at is not None and not 1<=args.stop_at<=cfg['max_steps']: p.error('Invalid cumulative stop target')
+    if args.verify_resume and not args.resume: p.error('--verify-resume requires --resume')
+    if not args.train and not args.verify_resume:
         print(json.dumps({'mode':'dry_run','samples':len(rows),'max_steps':cfg['max_steps'],'checkpoints':cfg['checkpoint_steps'],'output':str(output),'fingerprint':fingerprint},indent=2)); return
-    train(cfg,rows,identity,fingerprint,output,args.resume)
+    train(cfg,rows,identity,fingerprint,output,args.resume,args.stop_at,args.verify_resume)
 
 if __name__=='__main__': main()

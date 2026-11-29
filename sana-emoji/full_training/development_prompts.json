@@ -1,0 +1,56 @@
+{
+  "prompts": [
+    {
+      "id": "dev_01",
+      "category": "simple",
+      "content": "A smiling pear",
+      "prompt": "A smiling pear, flat vector emoji style, simple shapes, clean outlines, white background"
+    },
+    {
+      "id": "dev_02",
+      "category": "simple",
+      "content": "A cheerful teapot",
+      "prompt": "A cheerful teapot, flat vector emoji style, simple shapes, clean outlines, white background"
+    },
+    {
+      "id": "dev_03",
+      "category": "attributes",
+      "content": "A sleepy red panda wearing a blue scarf",
+      "prompt": "A sleepy red panda wearing a blue scarf, flat vector emoji style, simple shapes, clean outlines, white background"
+    },
+    {
+      "id": "dev_04",
+      "category": "attributes",
+      "content": "A worried purple suitcase with yellow boots",
+      "prompt": "A worried purple suitcase with yellow boots, flat vector emoji style, simple shapes, clean outlines, white background"
+    },
+    {
+      "id": "dev_05",
+      "category": "relationships",
+      "content": "A small fox handing a blue balloon to a smiling turtle",
+      "prompt": "A small fox handing a blue balloon to a smiling turtle, flat vector emoji style, simple shapes, clean outlines, white background"
+    },
+    {
+      "id": "dev_06",
+      "category": "relationships",
+      "content": "A friendly toaster reading a map beside a green bicycle",
+      "prompt": "A friendly toaster reading a map beside a green bicycle, flat vector emoji style, simple shapes, clean outlines, white background"
+    }
+  ],
+  "steps": 20,
+  "guidance_scale": 4.5,
+  "seed": 42,
+  "resolution": [
+    512,
+    512
+  ],
+  "dtype": "float32",
+  "checkpoints": [
+    0,
+    1000,
+    2000,
+    3000,
+    4045
+  ],
+  "note": "Development set; no final benchmark modification. Prompt tuning prohibited during this comparison."
+}
