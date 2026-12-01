@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GenMoji · Sana 1.6B</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111418; color: #f6f3ec; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(1080px, calc(100% - 40px)); margin: 52px auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; flex-wrap: wrap; }
+    h1 { font-size: clamp(2rem, 6vw, 3.3rem); margin: 0; letter-spacing: -.07em; }
+    h2 { font-size: 1.05rem; margin: 0 0 18px; }
+    p { margin: 4px 0; }
+    .muted, figcaption, .metrics { color: #b7bec9; font-size: .88rem; }
+    .layout { display: grid; grid-template-columns: minmax(270px, .85fr) minmax(0, 1.15fr); gap: 16px; }
+    section { background: #1b2027; border: 1px solid #333c49; border-radius: 20px; padding: 22px; min-width: 0; }
+    label { display: block; font-weight: 650; margin-bottom: 8px; }
+    textarea, input, button { font: inherit; }
+    textarea, input { width: 100%; background: #12161c; border: 1px solid #475365; border-radius: 10px; color: inherit; padding: 12px; }
+    textarea { min-height: 122px; resize: vertical; }
+    input { max-width: 220px; }
+    :focus-visible { outline: 2px solid #f9d66c; outline-offset: 3px; }
+    .examples { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 22px; }
+    button, .download { border-radius: 10px; cursor: pointer; }
+    .examples button, .download { background: #282f39; color: inherit; border: 1px solid #465264; padding: 7px 10px; font-size: .86rem; }
+    .examples button:hover, .download:hover { border-color: #f9d66c; }
+    .primary { display: block; width: 100%; font-weight: 750; background: #f9d66c; color: #202025; border: 0; padding: 12px; margin-top: 20px; }
+    .primary:disabled { opacity: .55; cursor: default; }
+    #status { border: 1px solid #414c5b; border-radius: 30px; padding: 7px 12px; }
+    #status[data-state="ready"] { color: #bcebc2; }
+    .error { color: #ffb7ac; margin-top: 10px; overflow-wrap: anywhere; }
+    .stage { min-height: 270px; border: 1px solid #414c5b; border-radius: 14px; display: grid; place-items: center; overflow: hidden; }
+    #placeholder { padding: 18px; text-align: center; }
+    #result-img { width: 100%; max-width: 512px; height: auto; display: block; }
+    .details { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+    figure { margin: 0; flex: none; text-align: center; }
+    #small-img { display: block; width: 64px; height: 64px; border-radius: 8px; background: white; }
+    .metrics { flex: 1; min-width: 130px; }
+    .metrics strong { color: #f6f3ec; }
+    .download { text-decoration: none; }
+    [hidden] { display: none !important; }
+    @media (max-width: 700px) { main { margin: 24px auto; } .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>GenMoji</h1>
+      <p class="muted">Sana 1.6B with our OpenMoji adapter</p>
+    </div>
+    <span id="status" class="muted" role="status">Connecting…</span>
+  </header>
+  <div class="layout">
+    <section aria-labelledby="prompt-heading">
+      <h2 id="prompt-heading">Create an emoji</h2>
+      <form id="form">
+        <label for="prompt">Prompt</label>
+        <textarea id="prompt" required maxlength="400" placeholder="A blue axolotl wearing round yellow glasses"></textarea>
+        <div class="examples" aria-label="Example prompts">
+          <button type="button" data-prompt="A blue axolotl wearing round yellow glasses">Axolotl</button>
+          <button type="button" data-prompt="A sleepy brown sloth hugging a pink heart">Sloth</button>
+          <button type="button" data-prompt="A green frog offering a pink cupcake to a surprised mouse">Frog &amp; mouse</button>
+        </div>
+        <label for="seed">Seed <span class="muted">(optional)</span></label>
+        <input id="seed" type="number" min="0" max="4294967295" step="1" placeholder="Random" aria-describedby="seed-hint">
+        <p class="muted" id="seed-hint">Reuse a seed to start from the same noise.</p>
+        <button class="primary" id="generate" disabled>Generate emoji</button>
+        <p class="error" id="error" role="alert" hidden></p>
+      </form>
+    </section>
+    <section aria-labelledby="result-heading" aria-live="polite">
+      <h2 id="result-heading">Result</h2>
+      <div class="stage">
+        <p class="muted" id="placeholder">Your 512 × 512 image will appear here.</p>
+        <img id="result-img" alt="Generated emoji" width="512" height="512" hidden>
+      </div>
+      <div class="details" id="details" hidden>
+        <figure>
+          <img id="small-img" alt="Emoji at small size" width="64" height="64">
+          <figcaption>64 px</figcaption>
+        </figure>
+        <div class="metrics">
+          <p><strong id="duration"></strong> generation</p>
+          <p>Seed <strong id="used-seed"></strong></p>
+        </div>
+        <a id="download" class="download" download>Download PNG</a>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const promptInput = byId("prompt");
+  const seedInput = byId("seed");
+  const status = byId("status");
+  const button = byId("generate");
+  const error = byId("error");
+  const placeholder = byId("placeholder");
+  const result = byId("result-img");
+  const details = byId("details");
+  let generating = false;
+  let readiness = "connecting";
+  let pollTimer;
+  let generationTimer;
+
+  function showError(message) {
+    error.textContent = message;
+    error.hidden = !message;
+  }
+
+  async function refreshStatus() {
+    clearTimeout(pollTimer);
+    try {
+      const response = await fetch("/api/status");
+      if (!response.ok) throw new Error("Could not reach the local demo server.");
+      const data = await response.json();
+      readiness = data.state;
+      status.dataset.state = data.state;
+      status.textContent = data.state === "ready"
+        ? (data.busy || generating ? "Generating on Apple GPU" : "Ready on Apple GPU")
+        : (data.state === "loading" ? "Loading Sana 1.6B…" : "Model unavailable");
+      if (data.state === "error") showError(data.message);
+      button.disabled = generating || data.state !== "ready" || data.busy;
+      if (data.state === "loading" || data.busy) pollTimer = setTimeout(refreshStatus, 900);
+    } catch (failure) {
+      readiness = "offline";
+      status.dataset.state = readiness;
+      status.textContent = "Server offline";
+      button.disabled = true;
+      showError(failure.message);
+      pollTimer = setTimeout(refreshStatus, 2500);
+    }
+  }
+
+  document.querySelectorAll("[data-prompt]").forEach((example) => {
+    example.addEventListener("click", () => {
+      promptInput.value = example.dataset.prompt;
+      promptInput.focus();
+    });
+  });
+
+  byId("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (generating || readiness !== "ready") return;
+    const prompt = promptInput.value.trim();
+    if (!prompt) {
+      showError("Describe the emoji you want to create.");
+      promptInput.focus();
+      return;
+    }
+    const seed = seedInput.value === "" ? null : Number(seedInput.value);
+    generating = true;
+    button.disabled = true;
+    status.textContent = "Generating on Apple GPU";
+    showError("");
+    const started = performance.now();
+    button.textContent = "Generating…";
+    generationTimer = setInterval(() => {
+      button.textContent = "Generating… " + Math.floor((performance.now() - started) / 1000) + " s";
+    }, 1000);
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({prompt, seed}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      const source = "data:image/png;base64," + data.image;
+      result.src = source;
+      result.alt = "Generated emoji for " + prompt;
+      byId("small-img").src = source;
+      byId("duration").textContent = data.generation_seconds.toFixed(2) + " s";
+      byId("used-seed").textContent = data.seed;
+      byId("download").href = source;
+      byId("download").download = data.file;
+      placeholder.hidden = true;
+      result.hidden = false;
+      details.hidden = false;
+    } catch (failure) {
+      showError(failure.message);
+    } finally {
+      clearInterval(generationTimer);
+      generating = false;
+      button.textContent = "Generate emoji";
+      refreshStatus();
+    }
+  });
+  refreshStatus();
+</script>
+</body>
+</html>
