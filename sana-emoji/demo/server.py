@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 SANA = HERE.parent
 MODEL = "Efficient-Large-Model/Sana_1600M_512px_diffusers"
 REVISION = "3cd2e03a6210b8acc4390e8ffcd76e6e3b899e57"
-ADAPTER = SANA / "pilot/runs/sana_1600m_openmoji_rank4_v1/checkpoints/step_000200/adapter/pytorch_lora_weights.safetensors"
+ADAPTER = HERE / "weights/pytorch_lora_weights.safetensors"
 SUFFIX = ", flat vector emoji style, simple shapes, clean outlines, white background"
 ARCHIVE = HERE / "runs"
 
@@ -34,7 +34,7 @@ class Generator:
             from diffusers import SanaPipeline
 
             if not ADAPTER.is_file():
-                raise RuntimeError("The local Sana 1.6B step-200 LoRA file is missing.")
+                raise RuntimeError(f"The Sana 1.6B step-200 LoRA file is missing at {ADAPTER}.")
             if not torch.backends.mps.is_available():
                 raise RuntimeError("Apple MPS is unavailable in this process.")
             pipe = SanaPipeline.from_pretrained(
