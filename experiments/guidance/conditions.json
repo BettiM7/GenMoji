@@ -1,0 +1,27 @@
+{
+  "benchmark": "text-to-emoji-v1",
+  "status": "frozen on 2026-12-06, before the main multi-condition runs",
+  "rule": "Both conditions name the main subject, with its role if it has one, so they agree on the main object. A describes how the characters look: emotions, body colors and worn accessories, and it names any second character with its emotion. B describes what the main character does: the action or relationship, with the objects it involves and their colors. Attributes prompts have no action, so B takes the worn or held item instead; when there is none (attributes_01), the role moves to B. Every expected element appears in A or B with all its words, and neither condition adds words that are not in the full prompt. The benchmark style suffix is appended to both conditions at run time. Simple prompts have no decomposition and are evaluated with standard CFG only.",
+  "conditions": {
+    "attributes_01": {"a": "A nervous avocado", "b": "An avocado astronaut"},
+    "attributes_02": {"a": "A sleepy penguin", "b": "A penguin wearing a red scarf"},
+    "attributes_03": {"a": "A happy blue robot", "b": "A robot wearing a yellow hat"},
+    "attributes_04": {"a": "An angry cactus", "b": "A cactus wearing sunglasses"},
+    "attributes_05": {"a": "A surprised orange octopus", "b": "An octopus wearing a crown"},
+    "attributes_06": {"a": "A sad strawberry", "b": "A strawberry holding a green umbrella"},
+    "attributes_07": {"a": "A smiling dinosaur", "b": "A dinosaur wearing purple boots"},
+    "attributes_08": {"a": "A frightened mushroom", "b": "A mushroom wearing a tiny backpack"},
+    "attributes_09": {"a": "A laughing cloud", "b": "A cloud wearing headphones"},
+    "attributes_10": {"a": "A confused toaster", "b": "A toaster with a red bow tie"},
+    "relationships_01": {"a": "A sleepy penguin wearing a blue hat", "b": "A penguin drinking coffee"},
+    "relationships_02": {"a": "A nervous avocado astronaut", "b": "An avocado astronaut holding a tiny blue planet"},
+    "relationships_03": {"a": "A sad robot and a happy cat", "b": "A robot giving a red flower to a cat"},
+    "relationships_04": {"a": "A cheerful dinosaur", "b": "A dinosaur riding a bicycle while carrying a yellow balloon"},
+    "relationships_05": {"a": "An angry strawberry and a smiling mushroom", "b": "A strawberry chasing a mushroom"},
+    "relationships_06": {"a": "A frightened cactus", "b": "A cactus hiding behind a large orange pumpkin"},
+    "relationships_07": {"a": "A surprised octopus", "b": "An octopus juggling three yellow stars"},
+    "relationships_08": {"a": "A laughing cloud", "b": "A cloud watering a small flower with a blue watering can"},
+    "relationships_09": {"a": "A confused toaster", "b": "A toaster reading a book while sitting on a chair"},
+    "relationships_10": {"a": "A crying robot and a happy penguin", "b": "A robot hugging a penguin under a red umbrella"}
+  }
+}
