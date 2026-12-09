@@ -12,8 +12,9 @@ The draft of the report section is in [REPORT_DRAFT.md](REPORT_DRAFT.md).
 - **Base model:** SD 1.5 (`stable-diffusion-v1-5/stable-diffusion-v1-5`),
   downloaded from Hugging Face on the first run.
 - **Emoji adapter:** Person 1's SD 1.5 v2 LoRA (curated data, VLM captions,
-  rank 32, 3,000 updates). Adapters are not in Git. Place the checkpoint folder
-  at `outputs/diffusion/lora-v2/checkpoint-3000/`; only
+  rank 32, 3,000 updates). Adapters are not in Git: download `lora-v2/checkpoint-3000`
+  from the team's shared Google Drive folder (see [LoRA weights](../../README.md#lora-weights))
+  and place it at `outputs/diffusion/lora-v2/checkpoint-3000/`; only
   `pytorch_lora_weights.safetensors` is needed for generation. If the run's
   `training.json` is available, put it at `outputs/diffusion/lora-v2/training.json`.
   `generate.py` then finds it and uses the base-model revision from training.
@@ -377,6 +378,11 @@ python experiments/guidance/generate_sana.py --check   # loop = SanaPipeline
 python experiments/guidance/generate_sana.py           # 240 images
 python experiments/guidance/judge.py run --images outputs/guidance/sana
 ```
+
+Both scripts run the pretrained models without adapter (`"adapter": null` in
+every sidecar). They test whether the guidance change transfers to other model
+families, not the emoji LoRAs. The FLUX.2 Klein and Sana LoRAs exist in the
+shared Google Drive folder but were not used here.
 
 To share the work between two Apple Silicon Macs, run both scripts with
 `--part 1/2` on one Mac and `--part 2/2` on the other.

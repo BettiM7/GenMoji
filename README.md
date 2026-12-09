@@ -78,8 +78,25 @@ scripts/
   check_dataset.py        # verify ImageFolder decoding and split isolation
 docs/dataset.md           # data contract and training entry points
 outputs/                  # model adapters, images, logs; ignored by Git
+                          # except outputs/guidance/{sana,flux}
 tests/                    # data pipeline regression tests
 ```
+
+## LoRA weights
+
+Adapters are not in Git. All trained LoRA weights are in the team's shared
+Google Drive folder. Download the checkpoint folder you need and place it under
+`outputs/diffusion/` with the name below, which is where the scripts look for it.
+Only `pytorch_lora_weights.safetensors` is needed for generation; the optimizer
+and RNG files are only for resuming training.
+
+| Adapter | Base model | Checkpoints | Local folder | Trained on branch |
+|---|---|---|---|---|
+| SD 1.5 v2 (used by guidance) | `stable-diffusion-v1-5` | 1000–3000, guidance uses 3000 | `outputs/diffusion/lora-v2/` | `diffusion` |
+| SDXL v2 | `stable-diffusion-xl-base-1.0` | 500–3000 | `outputs/diffusion/lora-sdxl-v2/` | `diffusion` |
+| FLUX.2 Klein Base 4B v2 | `black-forest-labs/FLUX.2-klein-base-4B` | 250–1500 | `outputs/diffusion/lora-flux2-klein-v2/` | `diffusion` (`experiments/flux2/`) |
+| Sana 0.6B | `Sana_600M_512px_diffusers` | step 1000, used at scale 0.35 | see `sana-emoji/full_training/` | `flow_matching` |
+| Sana 1.6B | `Sana_1600M_512px_diffusers` | step 200, scale 1.0 | bundled in `sana-emoji/demo/weights/` | `flow_matching` |
 
 All methods use the [Text-to-Emoji v1 benchmark](benchmarks/text-to-emoji-v1/evaluation_protocol.md)
 for evaluation. It defines 30 exact prompts, seeds 42, 123, and 456, and 512px
