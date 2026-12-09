@@ -236,6 +236,23 @@ had been scored, `guidance-core-relationships` was split by prompt with
 - Results split by prompt, category or element type may also differ by rater,
   so they are reported with that caveat.
 
+**Scoring by Claude Opus 5.5 (2026-12-09).** The primary rater scores
+`guidance-core-attributes`. Claude Opus 5.5 (effort medium) scores every
+other package:
+
+- `guidance-core-relationships`, using the full 240-image package in
+  `review/superseded/`, which holds the same images as the two halves;
+- the FLUX and Sana packages;
+- optionally, the rest of the sweep.
+
+Each package gets its own chat, with the instructions in
+[`opus_review_prompt.md`](opus_review_prompt.md). Each package is extracted
+outside the repository, so that the private keys cannot be read. Opus's
+reviewer name is `opus-5.5`.
+
+Agreement between Opus and the primary rater is not used to accept or reject
+its scores. Every result names the rater of the packages it uses.
+
 The reviewer extracts a ZIP, opens `review.html` offline and scores every
 image with the benchmark rubric: emoji style from 1 to 5 at 64 px, each
 expected element as present, absent or unclear (an action needs visual
@@ -301,7 +318,9 @@ python experiments/guidance/analyze_scores.py \
   --review $R/returned/genmoji-review-guidance-core-relationships-part2of2.json $R/guidance-core-relationships-part2of2-private-key.json
 ```
 
-Pass only the packages that have been returned.
+Pass only the packages that have been returned. Once Opus has scored more
+images than the primary rater, add `--rater alessio`. Otherwise the
+primary rater defaults to whoever scored the most images.
 
 Each package is analyzed with one rater's scores:
 
@@ -321,6 +340,55 @@ Add `--review` pairs for a second rater. The script writes `results.json`,
 Its per-condition presence and style match Person 2's `score_review.py` when
 no element is marked unclear. [`src/genmoji/review_stats.py`](../../src/genmoji/review_stats.py)
 holds the statistics, tested in [`tests/test_review_stats.py`](../../tests/test_review_stats.py).
+
+### Automatic judge, FLUX and Sana
+
+The judge runs in the project environment. The first run downloads
+Qwen3-VL-4B-Instruct (8.9 GB). Answers are cached in
+`outputs/guidance/judge/answers.jsonl`.
+
+```bash
+R=outputs/guidance/review
+python experiments/guidance/judge.py run --key $R/cfg-sweep-simple-private-key.json
+python experiments/guidance/judge.py validate $R/returned/genmoji-review-cfg-sweep-simple.json $R/cfg-sweep-simple-private-key.json
+python experiments/guidance/judge.py export $R/cfg-sweep-simple-private-key.json judge-cfg-sweep-simple.json
+```
+
+`export` writes the judge's answers as a review, which `analyze_scores.py`
+treats as one more rater.
+
+FLUX needs the separate environment that the team used, in `downloads/`
+(ignored by Git). The first run downloads the 8-bit FLUX.2 Klein Base 4B
+weights (8.6 GB).
+
+```bash
+uv venv --python 3.13 downloads/mflux-venv
+uv pip install --python downloads/mflux-venv/bin/python 'mflux==0.24.0' 'mlx==0.32.5'
+downloads/mflux-venv/bin/python experiments/guidance/generate_flux.py --check   # loop = MFLUX
+downloads/mflux-venv/bin/python experiments/guidance/generate_flux.py           # 240 images
+python experiments/guidance/judge.py run --images outputs/guidance/flux
+```
+
+Sana runs in the project environment. The first run downloads the fp16
+variant of Sana 0.6B (7.7 GB).
+
+```bash
+python experiments/guidance/generate_sana.py --check   # loop = SanaPipeline
+python experiments/guidance/generate_sana.py           # 240 images
+python experiments/guidance/judge.py run --images outputs/guidance/sana
+```
+
+To share the work between two Apple Silicon Macs, run both scripts with
+`--part 1/2` on one Mac and `--part 2/2` on the other.
+
+- Each half holds every other prompt: 5 attributes and 5 relationships
+  prompts, 120 images per model. All conditions and seeds of a prompt stay
+  on one machine.
+- The sidecars record the chip and the part. Runtimes are compared only
+  within one machine.
+- `--list` shows the selected prompts and how many images are done.
+- Afterwards, copy the second Mac's `outputs/guidance/{sana,flux}` folders
+  into the first one's. The prompt folders do not overlap.
 
 ### Analysis plan
 
@@ -391,6 +459,46 @@ on 2026-12-07, before any multi-condition image was scored (see "Amendment").
     so they say nothing about the other scales.
   - If the sweep packages repeat s = 7.5, those images would show any drift.
   - The simple prompts stay sealed until the sweep family is complete.
+- **Automatic judge and FLUX (added 2026-12-09, before the judge had seen
+  any image).** These analyses are secondary and exploratory. Human scores
+  stay the primary result.
+  - Outcome: on `cfg-sweep-simple` the judge reached κ = 0.33 with the
+    primary rater (objects 0.07, emotions 0.19), below the acceptance
+    threshold, so it is not used.
+  - It was replaced by scoring with Claude Opus 5.5 (see Evaluation), and
+    the rest of this bullet describes the original plan.
+  - Judge: Qwen3-VL-4B-Instruct, revision `ebb281e`, in bf16 on MPS
+    ([`judge.py`](judge.py)).
+  - Questions: one yes/no question per expected element, in
+    [`judge_questions.json`](judge_questions.json) (sha256 `5b28a88d…`),
+    written from the scoring rules before the judge was run. The judge keeps
+    the probability of "yes" over "yes" + "no" at the first answer token. An
+    element counts as present above 0.5.
+  - Validation: agreement with the primary rater on the images they scored,
+    as accuracy and Cohen's κ, overall and by element group. Objects and
+    emotions are checked on `cfg-sweep-simple`. Attributes and actions are
+    checked on the `guidance-core` packages once they are returned.
+  - Acceptance: the judge scores FLUX only if its overall κ on the
+    compositional packages is at least 0.6. Otherwise FLUX is shown with
+    images only.
+  - Blinding: validation prints agreement only. Judge results by condition
+    on Part B are not looked at before the human scoring of Part B is
+    complete.
+  - FLUX: FLUX.2 Klein Base 4B with the team's settings (MFLUX 0.24.0, 8-bit
+    weights at revision `eba2ef4`, 512 × 512, 28 steps,
+    `flow_match_euler_discrete`, guidance 4.0), pretrained without adapter.
+    It is run on the 20 compositional prompts and 3 seeds, with standard CFG
+    and the three convex weightings, using the frozen `conditions.json`.
+  - FLUX comparisons: the judge scores both SD and FLUX, so the two models
+    are compared on the same metric. Paired tests are as for SD, but
+    unadjusted.
+  - Sana (added 2026-12-09, before any Sana image was generated): Sana 0.6B
+    at 512 px with Person 2's settings, pretrained without adapter
+    ([`generate_sana.py`](generate_sana.py)). It uses the same prompts,
+    seeds, conditions, tests and acceptance rule as FLUX.
+  - Human scoring of FLUX and Sana, if done instead of the judge: blind
+    packages of one model each, every condition mixed. The comparison is
+    each weighting against the same model's CFG.
 - **Runtime.** Median seconds per image, without the first image of each
   process, from runs that had the GPU to themselves: `cfg-5`, `cfg-10`, the
   base half of `cfg-3`, `multi`, `cfg-7.5-steps45` and
