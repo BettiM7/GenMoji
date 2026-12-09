@@ -188,7 +188,8 @@ ZIP in `outputs/guidance/review/` and must not be shared with the reviewer.
 
 ```bash
 for c in simple attributes relationships; do python experiments/guidance/pack_review.py cfg-sweep --category $c; done
-for c in attributes relationships; do python experiments/guidance/pack_review.py guidance-core --category $c; done
+python experiments/guidance/pack_review.py guidance-core --category attributes
+for k in 1 2; do python experiments/guidance/pack_review.py guidance-core --category relationships --part $k/2; done
 python experiments/guidance/pack_review.py cfg-sweep --sample 96   # second rater
 ```
 
@@ -200,6 +201,8 @@ python experiments/guidance/pack_review.py cfg-sweep --sample 96   # second rate
 
   The CFG images are the sweep's s = 7.5 images of the same prompts and seeds.
   Every weighting is therefore compared with its baseline inside one session.
+  The relationships package is split into two halves of 120 images (see
+  below).
 - `cfg-sweep-sample96`: 12 images per condition for a second rater.
 - `guidance-<category>`, in `review/superseded/`: the first version, with
   360 images each. It added CFG with 45 steps and the sum weighting. It was
@@ -218,16 +221,20 @@ Order of scoring, decided on 2026-12-07:
 4. Optional: the sum weighting and CFG with 45 steps, in one package that
    repeats the CFG images with 30 steps as a common baseline (360 images).
 
-**Second rater for one package (2026-12-09).** `guidance-core-relationships`
-was published in [`blind_review/`](../../blind_review/) so that a teammate can
-score it. It was published before any image of it had been scored.
+**A second rater for relationships (2026-12-09).** Before any of its images
+had been scored, `guidance-core-relationships` was split by prompt with
+`--part`, so that a teammate can score half of it:
 
-- The folder holds the package as built: images, page, worksheet and
-  `README.txt`. The key stays in `outputs/`.
-- Every package contains all the conditions of its prompts, so each paired
+- `part1of2` holds relationships 1–5 and `part2of2` holds relationships 6–10,
+  120 images each.
+- Both halves are published in [`blind_review/`](../../blind_review/): images,
+  page, worksheet and `README.txt`. The keys stay in `outputs/`.
+- The halves contain the same images as the full package, byte for byte. The
+  full package moved to `review/superseded/`.
+- Each half holds every condition and seed of its prompts, so each paired
   comparison stays within one rater.
-- Results split by category or element type would also differ by rater, so
-  they are reported with that caveat.
+- Results split by prompt, category or element type may also differ by rater,
+  so they are reported with that caveat.
 
 The reviewer extracts a ZIP, opens `review.html` offline and scores every
 image with the benchmark rubric: emoji style from 1 to 5 at 64 px, each
@@ -290,7 +297,8 @@ python experiments/guidance/analyze_scores.py \
   --review $R/returned/genmoji-review-cfg-sweep-attributes.json $R/cfg-sweep-attributes-private-key.json \
   --review $R/returned/genmoji-review-cfg-sweep-relationships.json $R/cfg-sweep-relationships-private-key.json \
   --review $R/returned/genmoji-review-guidance-core-attributes.json $R/guidance-core-attributes-private-key.json \
-  --review $R/returned/genmoji-review-guidance-core-relationships.json $R/guidance-core-relationships-private-key.json
+  --review $R/returned/genmoji-review-guidance-core-relationships-part1of2.json $R/guidance-core-relationships-part1of2-private-key.json \
+  --review $R/returned/genmoji-review-guidance-core-relationships-part2of2.json $R/guidance-core-relationships-part2of2-private-key.json
 ```
 
 Pass only the packages that have been returned.

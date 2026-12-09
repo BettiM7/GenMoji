@@ -15,6 +15,10 @@ Packages:
                  (w = 0.3, 0.5, 0.7 and sum), base and LoRA, 20 compositional
                  prompts; superseded by guidance-core, kept for reproducibility
 
+--part K/N keeps the K-th of N groups of whole prompts, in benchmark order, so
+that a package can be shared between raters while every prompt, with all its
+conditions and seeds, stays with one rater.
+
 Every image is checked against its sidecar (prompt, seed, settings) and must
 not be a black image left by the safety checker. Pixels are copied into a new
 image so that file metadata cannot reveal the condition.
@@ -162,6 +166,7 @@ def main():
     parser.add_argument("package", choices=("cfg-sweep", *GUIDANCE_SETS))
     parser.add_argument("--category", choices=("simple", "attributes", "relationships"),
                         help="Only one prompt category, for shorter review sessions")
+    parser.add_argument("--part", metavar="K/N", help="Keep the K-th of N groups of whole prompts, to share a package")
     parser.add_argument("--sample", type=int, help="Same number of images per condition, e.g. for a second rater")
     parser.add_argument("--shuffle-seed", type=int, default=41156, help="Seed of the presentation order")
     parser.add_argument("--results", type=Path, default=ROOT / "outputs" / "guidance", help="Result root")
@@ -174,6 +179,18 @@ def main():
                and (args.category is None or p["category"] == args.category)]
     if not prompts:
         parser.error("No prompts selected: guidance packages have no simple prompts")
+    part = ""
+    if args.part:
+        try:
+            k, n = map(int, args.part.split("/"))
+        except ValueError:
+            parser.error("--part must look like 1/2")
+        if not 1 <= k <= n <= len(prompts):
+            parser.error(f"--part {args.part} does not fit {len(prompts)} prompts")
+        size, extra = divmod(len(prompts), n)
+        start = (k - 1) * size + min(k - 1, extra)
+        prompts = prompts[start:start + size + (k <= extra)]
+        part = f"-part{k}of{n}"
     items = [(prompt, seed, condition, fields, folder / prompt["id"] / f"seed_{seed}.png", expected)
              for condition, fields, folder, expected in plan(args.package, args.results)
              for prompt in prompts for seed in SEEDS]
@@ -188,7 +205,8 @@ def main():
         items = [item for group in by_condition.values() for item in rng.sample(group, per_condition)]
     rng.shuffle(items)
 
-    name = args.package + (f"-{args.category}" if args.category else "") + (f"-sample{len(items)}" if args.sample else "")
+    name = (args.package + (f"-{args.category}" if args.category else "") + part
+            + (f"-sample{len(items)}" if args.sample else ""))
     args.output.mkdir(parents=True, exist_ok=True)
     zip_path = args.output / f"{name}-blind.zip"
     key_path = args.output / f"{name}-private-key.json"

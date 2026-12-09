@@ -1,13 +1,22 @@
 # Blind review
 
 These images are to be scored for the compositional-guidance experiment
-(Person 3). Each folder is one package of 240 shuffled images. Nothing in the
-images or file names tells you how they were made. The key that links images
-to methods is not in the repository.
+(Person 3). Nothing in the images or file names tells you how they were made.
+The key that links images to methods is not in the repository.
+
+There are two halves of 120 images, split by prompt:
+
+| Folder | Prompts |
+|---|---|
+| `guidance-core-relationships-part1of2` | relationships 1–5 |
+| `guidance-core-relationships-part2of2` | relationships 6–10 |
+
+Take one half and score all of it yourself. Tell Person 3 which half you take,
+so that no half is scored twice.
 
 ## How to help
 
-1. Open `guidance-core-relationships/review.html` in a browser, for example by
+1. Open `review.html` in your half's folder in a browser, for example by
    double-clicking it. It works offline.
 2. Enter your own name as reviewer. Read "Scoring rules" at the bottom of the
    page before you start.
