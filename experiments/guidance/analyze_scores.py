@@ -247,13 +247,17 @@ def group_table(lines, table, labels):
 def write_report(path, results):
     lines = ["# Guidance review results", "",
              f"Generated {results['generated']} by `experiments/guidance/analyze_scores.py`. "
-             f"Primary rater: **{results['primary_rater']}**. Intervals are 95% cluster-bootstrap intervals over "
+             f"Primary rater: **{results['primary_rater']}**; a package that only another rater scored is analyzed "
+             f"with that rater's scores (see Inputs). Intervals are 95% cluster-bootstrap intervals over "
              f"prompts (10,000 resamples, seed {SEED}); seeds are averaged within each prompt first."
              + (f" **Seeds left out: {', '.join(map(str, results['excluded_seeds']))}.**" if results["excluded_seeds"] else ""),
              ""]
-    lines += ["## Inputs", "", "| Package | Rater | Images | Unclear elements | Unrated elements |", "|---|---|---|---|---|"]
+    lines += ["## Inputs", "", "| Package | Rater | Images | Main analysis | Unclear elements | Unrated elements |",
+              "|---|---|---|---|---|---|"]
     for row in results["inputs"]:
-        lines.append(f"| {row['package']} | {row['rater']} | {row['images']} | {row['unclear']} | {row['unrated']} |")
+        used = "yes" if row["main_analysis"] else "agreement only"
+        lines.append(f"| {row['package']} | {row['rater']} | {row['images']} | {used} | {row['unclear']} | "
+                     f"{row['unrated']} |")
     lines.append("")
     if results["cfg_sweep"]:
         lines += [f"## CFG sweep (30 steps, {results['prompts']['cfg-sweep']} prompts)", ""]
@@ -485,19 +489,35 @@ def main():
     primary = args.rater or raters.most_common(1)[0][0]
     if primary not in raters:
         parser.error(f"Unknown rater {primary}; found {', '.join(raters)}")
-    main_records = select(records, rater=primary)
-    # A second scoring of the same image by the same rater is used for agreement only.
+    # Each package is analyzed with one rater's scores: the primary rater's when they scored it, otherwise
+    # those of the only rater who did. Each package holds every condition of its prompts, so paired
+    # comparisons never mix raters. Sample packages (e.g. cfg-sweep-sample96) serve agreement only.
+    owners = {}
+    for package in sorted({r["package"] for r in records}):
+        scored_by = {r["rater"] for r in select(records, package=package)}
+        if "-sample" in package:
+            continue
+        if primary in scored_by:
+            owners[package] = primary
+        elif len(scored_by) == 1:
+            owners[package] = scored_by.pop()
+        else:
+            parser.error(f"{package} was scored by {', '.join(sorted(scored_by))} but not by the primary rater "
+                         f"{primary}; choose one with --rater")
+    main_records = [r for r in records if owners.get(r["package"]) == r["rater"]]
+    # A second scoring of the same image is used for agreement only.
     sweep = select(main_records, family="cfg-sweep")
     guidance = select(main_records, family="guidance")
     for family, chosen in (("cfg-sweep", sweep), ("guidance", guidance)):
         repeated = [source for source, n in Counter(r["source"] for r in chosen).items() if n > 1]
         if repeated:  # e.g. a baseline scored again in a later package: would be counted twice
-            parser.error(f"{len(repeated)} images were scored twice by {primary} within the {family} family "
+            parser.error(f"{len(repeated)} images were scored twice within the {family} family "
                          f"(e.g. {repeated[0]}); comparing such packages needs a common-baseline analysis")
     inputs = []
     for package in sorted({(r["package"], r["rater"]) for r in records}):
         chosen = select(records, package=package[0], rater=package[1])
         inputs.append({"package": package[0], "rater": package[1], "images": len(chosen),
+                       "main_analysis": owners.get(package[0]) == package[1],
                        "unclear": sum(r["unclear"] for r in chosen), "unrated": sum(r["unrated"] for r in chosen)})
     results = {
         "generated": datetime.now().isoformat(timespec="seconds"),

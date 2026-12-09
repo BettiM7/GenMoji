@@ -218,6 +218,17 @@ Order of scoring, decided on 2026-12-07:
 4. Optional: the sum weighting and CFG with 45 steps, in one package that
    repeats the CFG images with 30 steps as a common baseline (360 images).
 
+**Second rater for one package (2026-12-09).** `guidance-core-relationships`
+was published in [`blind_review/`](../../blind_review/) so that a teammate can
+score it. It was published before any image of it had been scored.
+
+- The folder holds the package as built: images, page, worksheet and
+  `README.txt`. The key stays in `outputs/`.
+- Every package contains all the conditions of its prompts, so each paired
+  comparison stays within one rater.
+- Results split by category or element type would also differ by rater, so
+  they are reported with that caveat.
+
 The reviewer extracts a ZIP, opens `review.html` offline and scores every
 image with the benchmark rubric: emoji style from 1 to 5 at 64 px, each
 expected element as present, absent or unclear (an action needs visual
@@ -284,11 +295,18 @@ python experiments/guidance/analyze_scores.py \
 
 Pass only the packages that have been returned.
 
-The script stops if the primary rater scored the same image twice within one
-family, because such an image would otherwise be counted twice. The optional
-package of step 4 would trigger this check. It needs the common-baseline
-comparison of the analysis plan, which is written only if that package is
-scored.
+Each package is analyzed with one rater's scores:
+
+- the primary rater's, if they scored it;
+- otherwise those of the only rater who did.
+
+Sample packages such as `cfg-sweep-sample96` are used only to measure
+agreement between raters.
+
+The script stops if an image would be counted twice within one family. The
+optional package of step 4 would trigger this check. It needs the
+common-baseline comparison of the analysis plan, which is written only if
+that package is scored.
 
 Add `--review` pairs for a second rater. The script writes `results.json`,
 `report.md` (tables for the report) and figures to `outputs/guidance/analysis/`.
