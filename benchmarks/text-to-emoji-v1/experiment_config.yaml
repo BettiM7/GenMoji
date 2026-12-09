@@ -1,0 +1,27 @@
+benchmark: text-to-emoji-v1
+prompts_file: prompts.json
+image:
+  width: 512
+  height: 512
+  background: white
+seeds: [42, 123, 456]
+baseline:
+  # Every team member uses exact prompt text and seed IDs.
+  # Model-specific parameters should NOT be forced to the same values.
+  save_all_images: true
+  record_model_revision: true
+  record_scheduler: true
+  record_steps: true
+  record_guidance: true
+  record_seed: true
+  record_runtime_seconds: true
+  record_hardware: true
+  record_precision: true
+  record_peak_memory_if_available: true
+# Relative to the result root passed to the runner.
+output_pattern: "{model}/{condition}/{prompt_id}/seed_{seed}.png"
+# Person 2 candidate baseline only; validate settings on local machine.
+sana_candidate:
+  model_id: Efficient-Large-Model/Sana_600M_512px_diffusers
+  inference_steps: 20
+  guidance_scale: 4.5
