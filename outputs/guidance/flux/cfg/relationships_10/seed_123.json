@@ -1,0 +1,28 @@
+{
+  "model": "mflux-community/flux-2-klein-base-4b-mflux-q8",
+  "model_revision": "eba2ef41e5ac332b91f845f297086b23925e683d",
+  "mflux": "0.24.0",
+  "mlx": "0.32.5",
+  "steps": 28,
+  "guidance_scale": 4.0,
+  "scheduler": "flow_match_euler_discrete",
+  "negative_prompt": " ",
+  "resolution": [
+    512,
+    512
+  ],
+  "conditions_sha256": "e2fba0420aed551f8797e7cba79106db34e9f59c2c750d3fe02bf6893ba67a82",
+  "adapter": null,
+  "machine": "Apple M4 Pro",
+  "part": "2/2",
+  "method": "cfg",
+  "nfe_per_step": 2,
+  "condition": "cfg",
+  "prompt_id": "relationships_10",
+  "full_prompt": "A crying robot hugging a happy penguin under a red umbrella, flat vector emoji style, simple shapes, clean outlines, white background",
+  "category": "relationships",
+  "seed": 123,
+  "elapsed_seconds": 92.6350305829983,
+  "cold_generation": false,
+  "png_sha256": "0f76e824a26f2f6d42fdbd7bdc5c1b17853799b211cea937db3c5fbe6714e2bc"
+}

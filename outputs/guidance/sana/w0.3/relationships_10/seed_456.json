@@ -1,0 +1,44 @@
+{
+  "model": "Efficient-Large-Model/Sana_600M_512px_diffusers",
+  "model_revision": "83d7a190bfd1fd070570a793d2dab5c7a3231b9d",
+  "variant": "fp16",
+  "dtype": "float16",
+  "text_encoder_dtype": "float32",
+  "vae_dtype": "float32",
+  "device": "mps",
+  "generator_device": "cpu",
+  "diffusers": "0.35.1",
+  "torch": "2.15.0",
+  "steps": 20,
+  "guidance_scale": 4.5,
+  "negative_prompt": "",
+  "resolution": [
+    512,
+    512
+  ],
+  "scheduler": "DPMSolverMultistepScheduler",
+  "conditions_sha256": "e2fba0420aed551f8797e7cba79106db34e9f59c2c750d3fe02bf6893ba67a82",
+  "adapter": null,
+  "machine": "Apple M4 Pro",
+  "part": "2/2",
+  "method": "multi",
+  "nfe_per_step": 3,
+  "conditions": [
+    {
+      "text": "A crying robot and a happy penguin, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.3
+    },
+    {
+      "text": "A robot hugging a penguin under a red umbrella, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.7
+    }
+  ],
+  "condition": "w0.3",
+  "prompt_id": "relationships_10",
+  "full_prompt": "A crying robot hugging a happy penguin under a red umbrella, flat vector emoji style, simple shapes, clean outlines, white background",
+  "category": "relationships",
+  "seed": 456,
+  "elapsed_seconds": 5.775023417001648,
+  "cold_generation": false,
+  "png_sha256": "f4c83e7f2134a64a1a77879d296114a606da343b8931e4787db69a533332d517"
+}

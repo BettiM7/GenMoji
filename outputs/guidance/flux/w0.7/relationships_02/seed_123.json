@@ -1,0 +1,38 @@
+{
+  "model": "mflux-community/flux-2-klein-base-4b-mflux-q8",
+  "model_revision": "eba2ef41e5ac332b91f845f297086b23925e683d",
+  "mflux": "0.24.0",
+  "mlx": "0.32.5",
+  "steps": 28,
+  "guidance_scale": 4.0,
+  "scheduler": "flow_match_euler_discrete",
+  "negative_prompt": " ",
+  "resolution": [
+    512,
+    512
+  ],
+  "conditions_sha256": "e2fba0420aed551f8797e7cba79106db34e9f59c2c750d3fe02bf6893ba67a82",
+  "adapter": null,
+  "machine": "Apple M4 Pro",
+  "part": "2/2",
+  "method": "multi",
+  "nfe_per_step": 3,
+  "conditions": [
+    {
+      "text": "A nervous avocado astronaut, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.7
+    },
+    {
+      "text": "An avocado astronaut holding a tiny blue planet, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.3
+    }
+  ],
+  "condition": "w0.7",
+  "prompt_id": "relationships_02",
+  "full_prompt": "A nervous avocado astronaut holding a tiny blue planet, flat vector emoji style, simple shapes, clean outlines, white background",
+  "category": "relationships",
+  "seed": 123,
+  "elapsed_seconds": 136.53117929200016,
+  "cold_generation": false,
+  "png_sha256": "0643924c9e75ca60dcfab87e1db03f6faec0704eed1d1d969ad6af7065b91780"
+}
