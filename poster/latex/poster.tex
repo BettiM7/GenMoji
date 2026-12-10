@@ -1,0 +1,397 @@
+% GenMoji poster, on the Gemini beamerposter template
+% https://github.com/anishathalye/gemini (MIT License, see LICENSE.md)
+% Build with: make   (LuaLaTeX, needed for the Raleway and Lato fonts)
+
+\documentclass[final]{beamer}
+
+% ====================
+% Packages
+% ====================
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[orientation=portrait,size=a2,scale=1.15]{beamerposter}
+\usetheme{gemini}
+\usecolortheme{nott}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.14}
+\usepackage{anyfontsize}
+
+% ====================
+% Lengths
+% ====================
+
+% If you have N columns, choose \sepwidth and \colwidth such that
+% (N+1)*\sepwidth + N*\colwidth = \paperwidth
+\newlength{\sepwidth}
+\newlength{\colwidth}
+\setlength{\sepwidth}{0.025\paperwidth}
+\setlength{\colwidth}{0.4625\paperwidth}
+
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+
+% ====================
+% Pictures
+% ====================
+
+\definecolor{fullprompt}{RGB}{140,140,136}
+\definecolor{splitprompt}{RGB}{221,97,22}
+
+\tikzset{
+  badge/.style={anchor=south east,rounded corners=1.1mm,inner xsep=0.9mm,inner ysep=0.6mm,line width=0.6pt,
+    draw=nottblue,font=\fontsize{9}{9}\selectfont\bfseries},
+  part/.style={badge,fill=white,text=black},
+  full/.style={badge,fill=nottblue,text=white}}
+
+% \frameit{size}{content}: square picture with rounded corners and a thin border
+\newcommand{\frameit}[2]{%
+  \begin{tikzpicture}[baseline={(0,0)}]
+    \begin{scope}
+      \clip[rounded corners=1.3mm] (0,0) rectangle (#1,#1);
+      \node[anchor=south west,inner sep=0pt,outer sep=0pt] at (0,0) {#2};
+    \end{scope}
+    \draw[black!28,line width=0.5pt,rounded corners=1.3mm] (0,0) rectangle (#1,#1);
+  \end{tikzpicture}}
+
+% \tile{size}{file} and \btile{size}{file}{score}{part or full}
+\newcommand{\tile}[2]{\raisebox{-0.5\height}{\frameit{#1}{\includegraphics[width=#1]{figures/#2}}}}
+\newcommand{\btile}[4]{\raisebox{-0.5\height}{%
+  \begin{tikzpicture}[baseline={(0,0)}]
+    \node[anchor=south west,inner sep=0pt,outer sep=0pt] at (0,0) {\frameit{#1}{\includegraphics[width=#1]{figures/#2}}};
+    \node[#4] at (#1-0.7mm,0.7mm) {#3};
+  \end{tikzpicture}}}
+
+% \crop{size}{left bottom right top}{file}: one cell of a contact sheet, in pixels
+\newcommand{\crop}[3]{\raisebox{-0.5\height}{\frameit{#1}{\includegraphics[width=#1,trim={#2},clip]{figures/#3}}}}
+\newcommand{\moji}[1]{\includegraphics[width=1.62cm,trim={#1},clip]{figures/fig_openmoji_pilot.png}}
+
+\newcommand{\side}[1]{\raisebox{-0.5\height}{\rotatebox{90}{\small\textbf{#1}}}}
+\newcommand{\under}[1]{\footnotesize #1}
+
+% requested elements: filled when a rater found it, dashed when it is missing
+\tikzset{chip/.style={rounded corners=2mm,draw=nottblue,line width=0.8pt,font=\footnotesize\bfseries,inner xsep=1.5mm,inner ysep=0.9mm}}
+\newcommand{\chipyes}[1]{\tikz[baseline=(n.base)]\node[chip,fill=nottblue,text=white](n){\strut#1};}
+\newcommand{\chipno}[1]{\tikz[baseline=(n.base)]\node[chip,dashed,text=black](n){\strut#1};}
+\newcommand{\chips}[1]{\raisebox{-0.5\height}{\parbox{6.1cm}{\raggedright #1}}}
+
+% less white space around figures and captions than the theme default
+\newcommand{\tightfigures}{%
+  \setlength{\topsep}{0.4ex}\setlength{\partopsep}{0pt}%
+  \setlength{\abovecaptionskip}{0.8ex}\setlength{\belowcaptionskip}{0ex}}
+
+% square swatches in chart legends
+\pgfplotsset{squares/.style={legend image code/.code={\fill[##1,draw=none] (0mm,-1.1mm) rectangle (3mm,1.6mm);}}}
+
+% ====================
+% Title
+% ====================
+
+\title{GenMoji: can we teach image models to draw emojis that do not exist yet?}
+
+\author{Michelangelo Bettini \and Fatih Tekin \and Alessio Barletta}
+
+\institute[USI]{Generative AI course \samelineand Università della Svizzera italiana (USI)}
+
+% ====================
+% Footer (optional)
+% ====================
+
+\footercontent{
+  \href{https://github.com/BettiM7/GenMoji}{github.com/BettiM7/GenMoji} \hfill
+  Generative AI, USI, December 2026 \hfill
+  Emoji samples: OpenMoji, CC BY-SA 4.0}
+
+% ====================
+% Logo (optional)
+% ====================
+
+% To use the USI logo, put the file in this folder and replace the picture on the left.
+\logoleft{\frameit{3.5cm}{\includegraphics[width=3.5cm]{figures/hero_flux_robot_penguin_s123.png}}}
+\logoright{{\setlength{\fboxsep}{2.2mm}\colorbox{white}{\includegraphics[height=3.05cm]{figures/qr_github.pdf}}}}
+
+% ====================
+% Body
+% ====================
+
+\begin{document}
+
+\begin{frame}[t]
+\tightfigures
+\begin{columns}[t]
+\separatorcolumn
+
+\begin{column}{\colwidth}
+
+  \begin{block}{You write a sentence, the model draws the emoji}
+
+    We tested three ways to improve open image models: two ways to fine-tune them, and one that only changes their
+    guidance. Does the image \textbf{show what the sentence asks for}? Does it \textbf{look like an emoji}? \textbf{How
+    long} does it take?
+
+    \begin{figure}
+      \setlength{\tabcolsep}{0.9mm}
+      \begin{tabular}{@{}*{5}{>{\centering\arraybackslash}p{3.68cm}}@{}}
+        \tile{3.6cm}{hero_flux_robot_cat_s456.png} & \tile{3.6cm}{hero_sana_penguin_s123.png} &
+        \tile{3.6cm}{hero_flux_octopus_s456.png} & \tile{3.6cm}{hero_sana_cloud_s123.png} &
+        \tile{3.6cm}{hero_sana_dino_boots_s123.png} \\[1.75cm]
+        \under{A sad robot giving a red flower to a happy cat} &
+        \under{A sleepy penguin drinking coffee while wearing a blue hat} &
+        \under{A surprised orange octopus wearing a crown} &
+        \under{A laughing cloud wearing headphones} &
+        \under{A smiling dinosaur wearing purple boots}
+      \end{tabular}
+      \caption{New emojis drawn by FLUX.2 Klein and Sana from the sentences below them.}
+    \end{figure}
+
+  \end{block}
+
+  \begin{block}{One dataset and one blind test for everyone}
+
+    {\centering
+      \moji{960 500 160 1100}\moji{960 60 160 1540}\moji{160 500 960 1100}\moji{480 1160 640 440}%
+      \moji{480 280 640 1320}\moji{1120 1380 0 220}\moji{960 280 160 1320}\moji{160 60 960 1540}%
+      \moji{640 1160 480 440}\moji{160 1160 960 440}\moji{0 1380 1120 220}\par}
+
+    \begin{itemize}
+      \item \textbf{Data:} OpenMoji, 4,495 open-source emojis with thick outlines and flat colors.
+      \item \textbf{Benchmark:} 30 fixed prompts, from simple to complex, with 3 random seeds each.
+      \item \textbf{Blind scoring:} without knowing the model, raters mark every requested element as present or
+        absent, rate the emoji style from 1 to 5, and note visible defects.
+    \end{itemize}
+
+    \begin{figure}
+      \begin{tabular}{@{}c@{\hspace{2mm}}c@{\hspace{1mm}}c@{\hspace{3mm}}c@{\hspace{2mm}}c@{\hspace{1mm}}c@{}}
+        \tile{2.3cm}{flux_relationships_03_s123.png} &
+        \chips{\chipyes{robot}\, \chipyes{sad}\, \chipyes{gives red flower}\\[1.6mm] \chipyes{cat}\, \chipyes{happy}} & \textbf{5/5} &
+        \tile{2.3cm}{sd_base_relationships_03_s123.png} &
+        \chips{\chipyes{robot}\, \chipno{sad}\, \chipno{gives red flower}\\[1.6mm] \chipno{cat}\, \chipno{happy}} & \textbf{1/5}
+      \end{tabular}
+      \caption{How we score “A sad robot giving a red flower to a happy cat”. Left: FLUX.2 Klein. Right: SD 1.5.}
+    \end{figure}
+
+  \end{block}
+
+  \begin{block}{Same prompt, four models}
+
+    \begin{table}
+      \setlength{\tabcolsep}{0.55mm}
+      \begin{tabular}{@{}>{\raggedright\arraybackslash}m{2.5cm}*{5}{c}@{\hspace{2.6mm}}c@{\hspace{2.6mm}}c@{\hspace{2.6mm}}c@{}}
+        & \footnotesize octopus & \footnotesize penguin & \footnotesize astronaut & \footnotesize robot, cat & \footnotesize dinosaur
+          & \footnotesize\textbf{Shown} & \footnotesize\textbf{Style} & \footnotesize\textbf{Time} \\[0.5mm]
+        \textbf{SD 1.5} & \btile{2.46cm}{sd_base_attributes_05_s42.png}{3/4}{part} & \btile{2.46cm}{sd_base_relationships_01_s42.png}{1/4}{part} &
+          \btile{2.46cm}{sd_base_relationships_02_s123.png}{0/4}{part} & \btile{2.46cm}{sd_base_relationships_03_s123.png}{1/5}{part} &
+          \btile{2.46cm}{sd_base_relationships_04_s42.png}{1/4}{part} & 41\% & 2.1 & 9 s \\[1.1cm]
+        \textbf{SD 1.5 + LoRA} & \btile{2.46cm}{sd_lora_attributes_05_s42.png}{3/4}{part} & \btile{2.46cm}{sd_lora_relationships_01_s42.png}{1/4}{part} &
+          \btile{2.46cm}{sd_lora_relationships_02_s123.png}{1/4}{part} & \btile{2.46cm}{sd_lora_relationships_03_s123.png}{1/5}{part} &
+          \btile{2.46cm}{sd_lora_relationships_04_s42.png}{3/4}{part} & 34\% & 3.5 & 9 s \\[1.1cm]
+        \textbf{FLUX.2 Klein} & \btile{2.46cm}{flux_attributes_05_s42.png}{4/4}{full} & \btile{2.46cm}{flux_relationships_01_s42.png}{4/4}{full} &
+          \btile{2.46cm}{flux_relationships_02_s123.png}{4/4}{full} & \btile{2.46cm}{flux_relationships_03_s123.png}{5/5}{full} &
+          \btile{2.46cm}{flux_relationships_04_s42.png}{4/4}{full} & \textbf{88\%} & 4.4 & 92 s \\[1.1cm]
+        \textbf{Sana 0.6B} & \btile{2.46cm}{sana_attributes_05_s42.png}{4/4}{full} & \btile{2.46cm}{sana_relationships_01_s42.png}{4/4}{full} &
+          \btile{2.46cm}{sana_relationships_02_s123.png}{4/4}{full} & \btile{2.46cm}{sana_relationships_03_s123.png}{5/5}{full} &
+          \btile{2.46cm}{sana_relationships_04_s42.png}{4/4}{full} & 85\% & \textbf{4.5} & \textbf{4 s}
+      \end{tabular}
+      \caption{Badges and \textbf{Shown}: requested elements found by a blind rater, in each image and on average over 20
+        prompts and 3 seeds. \textbf{Style} is from 1 to 5, \textbf{Time} is per image on a Mac. Normal guidance.}
+    \end{table}
+
+  \end{block}
+
+  \begin{block}{1. Fine-tuning with clean data}
+
+    A \textbf{LoRA} is a small add-on trained on top of a frozen model. Our first ones, trained on all the emojis, were
+    poor. Cleaning the data helped most: we removed 2,030 skin-tone variants and about 700 flags, letters and logos,
+    and a vision model wrote 20 captions per image.
+
+    \begin{figure}
+      \setlength{\tabcolsep}{0.7mm}
+      \begin{tabular}{@{}c*{6}{c}@{}}
+        \side{SD 1.5} & \tile{2.92cm}{sd_base_simple_02_s123.png} & \tile{2.92cm}{sd_base_simple_08_s123.png} &
+          \tile{2.92cm}{sd_base_simple_10_s42.png} & \tile{2.92cm}{sd_base_simple_09_s42.png} &
+          \tile{2.92cm}{sd_base_simple_05_s456.png} & \tile{2.92cm}{sd_base_simple_07_s123.png} \\[1.35cm]
+        \side{+ LoRA} & \tile{2.92cm}{sd_lora_simple_02_s123.png} & \tile{2.92cm}{sd_lora_simple_08_s123.png} &
+          \tile{2.92cm}{sd_lora_simple_10_s42.png} & \tile{2.92cm}{sd_lora_simple_09_s42.png} &
+          \tile{2.92cm}{sd_lora_simple_05_s456.png} & \tile{2.92cm}{sd_lora_simple_07_s123.png} \\[1.4cm]
+        & \under{sleepy penguin} & \under{cheerful dinosaur} & \under{confused toaster} & \under{crying cloud}
+        & \under{surprised octopus} & \under{scared mushroom}
+      \end{tabular}
+      \caption{Same prompt and seed. The drawings become clean icons, but the emotion is still missing. The style of
+        SD 1.5 goes from 2.1 to 3.5 out of 5, the elements shown do not improve (41\% and 34\%).}
+    \end{figure}
+
+    \begin{table}
+      \small
+      \begin{tabular}{l c c l}
+        \toprule
+        \textbf{Adapter} & \textbf{Steps tried} & \textbf{Best step} & \textbf{If trained longer} \\
+        \midrule
+        SD 1.5 & 1,000 to 3,000 & 2,000 & settled, little change \\
+        SDXL & 500 to 3,000 & 500 & breaks: 7 of 9 images at step 2,000 \\
+        FLUX.2 Klein & 250 to 1,500 & 1,000, at half strength & never breaks \\
+        \bottomrule
+      \end{tabular}
+    \end{table}
+
+  \end{block}
+
+\end{column}
+
+\separatorcolumn
+
+\begin{column}{\colwidth}
+
+  \begin{block}{2. Fine-tuning on a laptop}
+
+    Sana and FLUX.2 Klein are newer \textbf{flow-matching} models. They can learn the style on
+    an Apple laptop: one pass over 4,045 emojis with Sana 0.6B took 82 minutes.
+
+    \begin{figure}
+      \begin{minipage}[c]{12.75cm}
+        \setlength{\tabcolsep}{0.7mm}
+        \begin{tabular}{@{}*{4}{c}@{}}
+          \footnotesize\textbf{FLUX.2 Klein} & \footnotesize\textbf{+ LoRA, 32 steps} & \footnotesize\textbf{Sana 0.6B + LoRA} &
+            \footnotesize\textbf{Sana 1.6B + LoRA} \\[0.5mm]
+          \tile{3.04cm}{klein_base_relationships_04_s42.png} & \crop{3.04cm}{660 1537 0 778}{fig_klein_comparison.png} &
+            \crop{3.04cm}{0 1537 660 778}{fig_klein_comparison.png} & \crop{3.04cm}{220 1537 440 778}{fig_klein_comparison.png} \\[1.4cm]
+          \tile{3.04cm}{klein_base_relationships_07_s42.png} & \crop{3.04cm}{660 784 0 1531}{fig_klein_comparison.png} &
+            \crop{3.04cm}{0 784 660 1531}{fig_klein_comparison.png} & \crop{3.04cm}{220 784 440 1531}{fig_klein_comparison.png}
+        \end{tabular}
+      \end{minipage}\hfill
+      \begin{minipage}[c]{6.3cm}
+        \centering
+        {\footnotesize\textbf{Sana 0.6B, validation loss}}\par\vskip0.3ex
+        \begin{tikzpicture}
+          \begin{axis}[width=7.3cm,height=4.0cm,axis lines*=left,ymin=0.28,ymax=0.385,xmin=-250,xmax=4300,
+            xtick={0,2000,4045},xticklabels={0,{2,000},{4,045 steps}},ytick=\empty,scaled ticks=false,
+            xticklabel style={font=\scriptsize,xshift=-0.5ex}]
+            \addplot[nottblue,line width=1.8pt,mark=*,mark size=2.6pt] coordinates
+              {(0,0.3677) (1000,0.3142) (2000,0.3008) (3000,0.2983) (4045,0.2944)};
+            \node[anchor=west,font=\footnotesize] at (axis cs:150,0.371) {0.368};
+            \node[anchor=south east,font=\footnotesize] at (axis cs:4300,0.297) {0.294};
+          \end{axis}
+        \end{tikzpicture}\par\vskip1.2ex
+        {\footnotesize\textbf{Prompts passed in three tries}}\par\vskip0.6ex
+        \begin{tikzpicture}
+          \foreach \name/\ok/\y in {Simple/10/1.7,Attributes/8/0.85,Relationships/1/0} {
+            \node[anchor=west,font=\scriptsize,inner sep=0pt] at (0,\y+0.36) {\name};
+            \node[anchor=east,font=\scriptsize,inner sep=0pt] at (6,\y+0.36) {\ok\ of 10};
+            \foreach \i in {1,...,10} {
+              \ifnum\i>\ok
+                \draw[black!40,line width=0.9pt] (0.625*\i-0.46,\y) circle (1.35mm);
+              \else
+                \fill[nottblue] (0.625*\i-0.46,\y) circle (1.5mm);
+              \fi}}
+        \end{tikzpicture}
+      \end{minipage}
+      \caption{After 32 steps FLUX.2 Klein draws thick outlines and flat colors, but loses one of the three stars.
+        Sana learns the style too, yet relationships stay hard (bottom right, with LoRA, checked by eye).}
+    \end{figure}
+
+  \end{block}
+
+  \begin{block}{3. Changing only the guidance}
+
+    Normal guidance (CFG) pushes the image toward the full prompt with strength $s$. Without any training, we split the
+    prompt into \textbf{A}, how the character looks or feels, and \textbf{B}, what it does or wears, and share the same
+    push between them:
+    \[\hat{\epsilon} = \epsilon_u + s\,\big[\,w\,(\epsilon_A-\epsilon_u) + (1-w)\,(\epsilon_B-\epsilon_u)\,\big]\]
+
+    \begin{figure}
+      \begin{minipage}[c]{13.5cm}
+        \setlength{\tabcolsep}{0.7mm}
+        \begin{tabular}{@{}c*{4}{c}@{}}
+          & \footnotesize\textbf{Full prompt} & \footnotesize\textbf{30\% A, 70\% B} & \footnotesize\textbf{50\% A, 50\% B} &
+            \footnotesize\textbf{70\% A, 30\% B} \\[0.5mm]
+          \side{FLUX.2 Klein} & \tile{3.04cm}{split_flux_cactus_cfg.png} & \tile{3.04cm}{split_flux_cactus_w03.png} &
+            \tile{3.04cm}{split_flux_cactus_w05.png} & \tile{3.04cm}{split_flux_cactus_w07.png} \\[1.5cm]
+          & \under{all there} & \under{not angry} & \under{no sunglasses} & \under{no sunglasses} \\[0.5mm]
+          \side{Sana} & \tile{3.04cm}{split_sana_mushroom_cfg.png} & \tile{3.04cm}{split_sana_mushroom_w03.png} &
+            \tile{3.04cm}{split_sana_mushroom_w05.png} & \tile{3.04cm}{split_sana_mushroom_w07.png} \\[1.5cm]
+          & \under{all there} & \under{not frightened} & \under{not frightened} & \under{no backpack}
+        \end{tabular}
+      \end{minipage}\hfill
+      \begin{minipage}[c]{5.6cm}
+        \centering
+        {\footnotesize\textbf{FLUX.2 Klein, by type}}\par\vskip0.4ex
+        \begin{tikzpicture}
+          \begin{axis}[ybar=1pt,bar width=12pt,width=6.6cm,height=7.2cm,ymin=0,ymax=92,axis lines*=left,
+            xtick={1,2},xticklabels={Emotions,Actions},xmin=0.5,xmax=2.5,ytick=\empty,
+            tick label style={font=\footnotesize},major x tick style={draw=none}]
+            \addplot[fill=fullprompt,draw=none] coordinates {(1,83.3) (2,72.7)};
+            \addplot[fill=splitprompt!45,draw=none] coordinates {(1,19.2) (2,57.6)};
+            \addplot[fill=splitprompt!72,draw=none] coordinates {(1,51.7) (2,31.8)};
+            \addplot[fill=splitprompt,draw=none] coordinates {(1,72.5) (2,9.1)};
+            \node[font=\footnotesize,anchor=south,inner sep=1.5pt,xshift=-19.5pt] at (axis cs:1,83.3) {83\%};
+            \node[font=\footnotesize,anchor=south,inner sep=1.5pt,xshift=-6.5pt] at (axis cs:1,19.2) {19};
+            \node[font=\footnotesize,anchor=south,inner sep=1.5pt,xshift=-19.5pt] at (axis cs:2,72.7) {73\%};
+            \node[font=\footnotesize,anchor=south,inner sep=1.5pt,xshift=19.5pt] at (axis cs:2,9.1) {9};
+          \end{axis}
+        \end{tikzpicture}
+      \end{minipage}
+      \caption{“An angry cactus wearing sunglasses” and “A frightened mushroom wearing a tiny backpack”. The half with
+        the smaller share goes missing: emotions are only in A, actions only in B.}
+    \end{figure}
+
+    \begin{figure}
+      \begin{tikzpicture}
+        \begin{axis}[ybar=1.2pt,bar width=12.5pt,width=19.5cm,height=6.0cm,ymin=0,ymax=100,axis lines*=left,
+          xtick={1,2,3,4},xticklabels={SD 1.5,SD 1.5 + LoRA,FLUX.2 Klein,Sana},xmin=0.5,xmax=4.5,
+          ytick={0,50,100},yticklabels={0\%,50\%,100\%},ymajorgrids,grid style={black!12},
+          tick label style={font=\small},major x tick style={draw=none},
+          nodes near coords={\pgfmathprintnumber[assume math mode=true]{\pgfplotspointmeta}},
+          every node near coord/.append style={font=\footnotesize,text=black,inner sep=1.2pt},
+          legend style={draw=none,fill=none,font=\small,at={(0.015,1.0)},anchor=north west,legend columns=2,
+            /tikz/every even column/.append style={column sep=4mm}},legend cell align=left,squares]
+          \addplot[fill=fullprompt,draw=none] coordinates {(1,39) (2,35) (3,88) (4,85)};
+          \addplot[fill=splitprompt!45,draw=none] coordinates {(1,33) (2,31) (3,64) (4,67)};
+          \addplot[fill=splitprompt!72,draw=none] coordinates {(1,32) (2,32) (3,71) (4,70)};
+          \addplot[fill=splitprompt,draw=none] coordinates {(1,30) (2,29) (3,59) (4,58)};
+          \legend{full prompt,split with $w=0.3$,split with $w=0.5$,split with $w=0.7$}
+        \end{axis}
+      \end{tikzpicture}
+      \caption{Requested elements shown, in \% (20 prompts, 3 images each). Every split is below the full prompt.}
+    \end{figure}
+
+    \begin{itemize}
+      \item \textbf{No split beats normal guidance.} FLUX.2 Klein and Sana lose 14 to 29 points, SD 1.5 loses 3 to 9.
+      \item \textbf{It is 1.5 times slower}, with three predictions per step instead of two.
+      \item \textbf{A stronger normal push} helps SD 1.5 only at first: 29\% of the elements at $s=3$, 37\% at $s=5$,
+        39\% at $s=10$.
+    \end{itemize}
+
+  \end{block}
+
+  \begin{alertblock}{What we learned}
+
+    \begin{enumerate}
+      \item \textbf{The base model matters most.} FLUX.2 Klein and Sana show 85 to 88\% of what the prompt asks for,
+        SD 1.5 only 34 to 41\%.
+      \item \textbf{A LoRA adds emoji style, not prompt following.}
+      \item \textbf{Guidance tricks did not help.} No split beat normal guidance on any model.
+      \item \textbf{Sana is the best balance on a laptop:} close to FLUX.2 Klein, over 20 times faster.
+    \end{enumerate}
+
+  \end{alertblock}
+
+  \begin{exampleblock}{Keep in mind, and what comes next}
+
+    With 20 to 30 prompts, small effects can hide. One of our two raters is an AI (Opus 5.5): they agree on 89\% of the
+    elements but only 65\% of the defects. The SDXL, FLUX.2 Klein and Sana adapters were checked by eye and still need
+    blind rating. \textbf{Next:} rate them, and test guidance that gives both halves the full push.
+
+  \end{exampleblock}
+
+  {\footnotesize \textbf{References.} Rombach et al., CVPR 2022 (Stable Diffusion). Hu et al., ICLR 2022 (LoRA). Ho and
+    Salimans, 2022 (classifier-free guidance). Liu et al., ECCV 2022 (composable diffusion). Xie et al., ICLR 2025 (Sana).\par}
+
+\end{column}
+\separatorcolumn
+
+\end{columns}
+\end{frame}
+
+\end{document}
