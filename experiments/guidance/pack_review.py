@@ -14,6 +14,10 @@ Packages:
   guidance       at s = 7.5: CFG with 30 and 45 steps and all four weightings
                  (w = 0.3, 0.5, 0.7 and sum), base and LoRA, 20 compositional
                  prompts; superseded by guidance-core, kept for reproducibility
+  flux, sana     the conditions of guidance-core on FLUX.2 Klein Base 4B and on
+                 Sana 0.6B (generate_flux.py, generate_sana.py), 20 compositional
+                 prompts. The packages are named guidance-model-b and
+                 guidance-model-c, so that the reviewer is not told the model
 
 --part K/N keeps the K-th of N groups of whole prompts, in benchmark order, so
 that a package can be shared between raters while every prompt, with all its
@@ -49,6 +53,8 @@ WEIGHTINGS = {"w0.3": ("convex", (0.3, 0.7)), "w0.5": ("convex", (0.5, 0.5)),
 # Guidance packages: the CFG baselines (steps) and the weightings they contain, in this order.
 GUIDANCE_SETS = {"guidance-core": ((30,), ("w0.3", "w0.5", "w0.7")),
                  "guidance": ((30, 45), ("w0.3", "w0.5", "w0.7", "sum"))}
+# Other models, one package each: variant in the key, neutral package name, guidance scale, steps.
+MODELS = {"flux": ("FLUX", "guidance-model-b", 4.0, 28), "sana": ("Sana", "guidance-model-c", 4.5, 20)}
 README = """Extract the ZIP and open review.html in a browser. It works offline.
 
 For each image:
@@ -98,6 +104,17 @@ def sha256_bytes(data):
 
 def plan(package, root):
     """Yield (condition, fields, folder, expected settings) for every condition of a package."""
+    if package in MODELS:
+        variant, _, scale, steps = MODELS[package]
+        fields = {"variant": variant, "method": "cfg", "scale": scale, "steps": steps}
+        expected = {"guidance_scale": scale, "steps": steps, "adapted": False}
+        yield f"{variant} / CFG {steps} steps", fields, root / package / "cfg", expected
+        for name in GUIDANCE_SETS["guidance-core"][1]:
+            weighting, weights = WEIGHTINGS[name]
+            yield (f"{variant} / multi {name}",
+                   {**fields, "method": "multi", "weighting": weighting, "weights": list(weights)},
+                   root / package / name, {**expected, "weights": list(weights)})
+        return
     for folder, variant in VARIANTS:
         adapted = folder != "base"
         if package == "cfg-sweep":
@@ -163,7 +180,7 @@ def load_clean(png, prompt, seed, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("package", choices=("cfg-sweep", *GUIDANCE_SETS))
+    parser.add_argument("package", choices=("cfg-sweep", *GUIDANCE_SETS, *MODELS))
     parser.add_argument("--category", choices=("simple", "attributes", "relationships"),
                         help="Only one prompt category, for shorter review sessions")
     parser.add_argument("--part", metavar="K/N", help="Keep the K-th of N groups of whole prompts, to share a package")
@@ -205,7 +222,8 @@ def main():
         items = [item for group in by_condition.values() for item in rng.sample(group, per_condition)]
     rng.shuffle(items)
 
-    name = (args.package + (f"-{args.category}" if args.category else "") + part
+    name = ((MODELS[args.package][1] if args.package in MODELS else args.package)
+            + (f"-{args.category}" if args.category else "") + part
             + (f"-sample{len(items)}" if args.sample else ""))
     args.output.mkdir(parents=True, exist_ok=True)
     zip_path = args.output / f"{name}-blind.zip"

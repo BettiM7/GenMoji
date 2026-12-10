@@ -192,6 +192,8 @@ for c in simple attributes relationships; do python experiments/guidance/pack_re
 python experiments/guidance/pack_review.py guidance-core --category attributes
 for k in 1 2; do python experiments/guidance/pack_review.py guidance-core --category relationships --part $k/2; done
 python experiments/guidance/pack_review.py cfg-sweep --sample 96   # second rater
+python experiments/guidance/pack_review.py flux --shuffle-seed 41157   # guidance-model-b
+python experiments/guidance/pack_review.py sana --shuffle-seed 41158   # guidance-model-c
 ```
 
 - `cfg-sweep-<category>`: 240 images each, the four scales of standard CFG,
@@ -204,6 +206,10 @@ python experiments/guidance/pack_review.py cfg-sweep --sample 96   # second rate
   Every weighting is therefore compared with its baseline inside one session.
   The relationships package is split into two halves of 120 images (see
   below).
+- `guidance-model-b` (FLUX) and `guidance-model-c` (Sana): 240 images each, the
+  20 compositional prompts with standard CFG and the three convex weightings,
+  all mixed. The names are neutral, so that the reviewer is not told the model.
+  Each package has its own shuffle seed, so the two do not share an order.
 - `cfg-sweep-sample96`: 12 images per condition for a second rater.
 - `guidance-<category>`, in `review/superseded/`: the first version, with
   360 images each. It added CFG with 45 steps and the sum weighting. It was
@@ -243,8 +249,9 @@ other package:
 
 - `guidance-core-relationships`, using the full 240-image package in
   `review/superseded/`, which holds the same images as the two halves;
-- the FLUX and Sana packages;
-- optionally, the rest of the sweep.
+- the FLUX and Sana packages (`guidance-model-b` and `guidance-model-c`);
+- the rest of the sweep: `cfg-sweep-attributes` and `cfg-sweep-relationships`,
+  whose CFG images at s = 7.5 repeat those of the core packages.
 
 Each package gets its own chat, with the instructions in
 [`opus_review_prompt.md`](opus_review_prompt.md). Each package is extracted
@@ -289,6 +296,17 @@ apply to them.
 | Package | Rater | Returned | Review sha256 | Scored |
 |---|---|---|---|---|
 | `cfg-sweep-simple` | alessio | 2026-12-07 | `145da1d0bdde…` | 240/240, 0 unclear |
+| `guidance-core-attributes` | alessio | 2026-12-09 | `76f7bcaf72bf…` | 240/240, 3 unclear |
+| `guidance-core-relationships` | opus-5.5 | 2026-12-09 | `c793ee090a9d…` | 240/240, 0 unclear |
+| `cfg-sweep-attributes` | opus-5.5 | 2026-12-09 | `b62f5978b2ae…` | 240/240, 0 unclear |
+| `cfg-sweep-relationships` | opus-5.5 | 2026-12-09 | `a26bcac134f0…` | 240/240, 0 unclear |
+| `guidance-model-b` (FLUX) | opus-5.5 | 2026-12-10 | `e46afc697137…` | 240/240, 0 unclear |
+| `guidance-model-c` (Sana) | opus-5.5 | 2026-12-10 | `9db32cc73961…` | 240/240, 0 unclear |
+
+Opus scored the full `guidance-core-relationships` package, so the main
+analysis uses that review. A teammate's review of `part2of2` (reviewer
+`claude-opus-5-5`, in `blind_review/`) covers 120 of the same images and is
+not used.
 
 The rater's intermediate exports are kept in `returned/intermediate/`. They
 show the order in which images were scored.
@@ -310,18 +328,21 @@ During `cfg-sweep-simple` the keyboard layout for style was reversed:
 
 ```bash
 R=outputs/guidance/review
-python experiments/guidance/analyze_scores.py \
+python experiments/guidance/analyze_scores.py --rater alessio \
   --review $R/returned/genmoji-review-cfg-sweep-simple.json $R/cfg-sweep-simple-private-key.json \
   --review $R/returned/genmoji-review-cfg-sweep-attributes.json $R/cfg-sweep-attributes-private-key.json \
   --review $R/returned/genmoji-review-cfg-sweep-relationships.json $R/cfg-sweep-relationships-private-key.json \
   --review $R/returned/genmoji-review-guidance-core-attributes.json $R/guidance-core-attributes-private-key.json \
-  --review $R/returned/genmoji-review-guidance-core-relationships-part1of2.json $R/guidance-core-relationships-part1of2-private-key.json \
-  --review $R/returned/genmoji-review-guidance-core-relationships-part2of2.json $R/guidance-core-relationships-part2of2-private-key.json
+  --review $R/returned/genmoji-review-guidance-core-relationships.json $R/superseded/guidance-core-relationships-private-key.json \
+  --review $R/returned/genmoji-review-guidance-model-b.json $R/guidance-model-b-private-key.json \
+  --review $R/returned/genmoji-review-guidance-model-c.json $R/guidance-model-c-private-key.json
 ```
 
-Pass only the packages that have been returned. Once Opus has scored more
-images than the primary rater, add `--rater alessio`. Otherwise the
-primary rater defaults to whoever scored the most images.
+Pass only the packages that have been returned. The relationships review
+belongs to the full package, whose key is in `superseded/`. Opus has scored
+more images than the primary rater, so `--rater alessio` names the primary
+rater; without it, the primary rater defaults to whoever scored the most
+images.
 
 Each package is analyzed with one rater's scores:
 
@@ -338,6 +359,8 @@ that package is scored.
 
 Add `--review` pairs for a second rater. The script writes `results.json`,
 `report.md` (tables for the report) and figures to `outputs/guidance/analysis/`.
+The plan's check without seed 42 is the same command with
+`--exclude-seed 42 --output outputs/guidance/analysis-without-seed42`.
 Its per-condition presence and style match Person 2's `score_review.py` when
 no element is marked unclear. [`src/genmoji/review_stats.py`](../../src/genmoji/review_stats.py)
 holds the statistics, tested in [`tests/test_review_stats.py`](../../tests/test_review_stats.py).
@@ -394,7 +417,11 @@ To share the work between two Apple Silicon Macs, run both scripts with
   within one machine.
 - `--list` shows the selected prompts and how many images are done.
 - Afterwards, copy the second Mac's `outputs/guidance/{sana,flux}` folders
-  into the first one's. The prompt folders do not overlap.
+  into the first one's, or share them through Git, which tracks these two
+  folders. The prompt folders do not overlap.
+- The images were generated on 2026-12-09 and 2026-12-10, each half on its own
+  Apple M4 Pro. Model revisions, library versions, settings and
+  `conditions.json` are identical in all 480 sidecars.
 
 ### Analysis plan
 
@@ -446,6 +473,28 @@ on 2026-12-07, before any multi-condition image was scored (see "Amendment").
 - **Secondary and exploratory.** Style, artifacts, the share of images with
   every element, categories and element types are reported with intervals
   but without multiplicity correction, and labeled exploratory.
+- **Sweep differences (added 2026-12-09, after the results were seen).**
+  Overlapping intervals per scale do not show whether two scales differ on
+  the same prompts and seeds. The report therefore adds paired differences,
+  computed like those of hypothesis 2:
+  - within each model, each scale against s = 3, and s = 10 against s = 5;
+  - between models, LoRA against base at each scale.
+
+  They cover presence, style and artifacts, with unadjusted p values, and are
+  exploratory. Their figure is `cfg_sweep_differences.png`.
+- **FLUX and Sana as analyzed (2026-12-10).** Opus scored both packages, in
+  place of the judge described below. The report contains:
+  - each convex weighting against the same model's CFG, with the tests of
+    hypothesis 2, unadjusted and exploratory, as planned;
+  - that comparison for all four models side by side;
+  - standard CFG of all four models, all scored by Opus. For Stable Diffusion
+    these are the s = 7.5 images of the sweep packages, because the primary
+    rater scored `guidance-core-attributes`. This table was added after the
+    FLUX and Sana scores were returned.
+
+  The figures are `models_conditions.png`, `models_by_type.png` and
+  `models_differences.png`. The runtime table lists the two halves of FLUX and
+  Sana separately, because each ran on its own machine.
 - **Agreement.** A second rater scores `cfg-sweep-sample96`; agreement on
   elements is Cohen's κ, on style quadratic-weighted κ. CFG images scored
   twice give the primary rater's own consistency: the s = 7.5 images, if the
@@ -513,11 +562,12 @@ on 2026-12-07, before any multi-condition image was scored (see "Amendment").
 
 ## Outputs
 
-Results go under `outputs/guidance/` (ignored by Git). Each JSON sidecar
-records the prompt, conditions A and B, weighting, seed, scheduler, steps,
-guidance scale, network evaluations per step, runtime, model revision, adapter
-hash and the safety checker's verdict. Regenerated CFG images also carry a
-`regeneration` record; their `elapsed_seconds` is the original run's.
+Results go under `outputs/guidance/` (ignored by Git, except `flux/` and
+`sana/`). Each JSON sidecar records the prompt, conditions A and B, weighting,
+seed, scheduler, steps, guidance scale, network evaluations per step, runtime,
+model revision, adapter hash and the safety checker's verdict. Regenerated CFG
+images also carry a `regeneration` record; their `elapsed_seconds` is the
+original run's.
 `generate_guided.py` marks the first image of each process as
 `cold_generation`; `analyze_scores.py` leaves it out of runtimes, and for
 `generate.py` runs it leaves out the earliest image of each run.
