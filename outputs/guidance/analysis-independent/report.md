@@ -134,3 +134,7 @@ The split prompt takes about one and a half times as long, because the model mak
 - **There are few prompts.** With 20 prompts, a small effect can go unnoticed.
 - **There are two raters, and one is an AI.** On the same 60 images they gave the same vote for 89% of the elements, but agreed about defects only 65% of the time. opus-5.5 also saw emotions about twice as often as Alessio (17% against 8%). Both sides of every comparison between CFG and split prompt were scored by the same rater, so this does not favor either one.
 - **We tested one way of splitting, at one strength.** Other ways of dividing the prompt, or a stronger push, could behave differently.
+
+## 8. Training Sana to draw emojis
+
+In a separate experiment, we trained a small LoRA for **Sana 1.6B** on **192 OpenMoji images** for **200 updates** on an Apple M4 Pro. We compared 20 pairs of images before and after adaptation using the same prompts, seeds and standard guidance. Some shapes became simpler and outlines bolder, while the effect on complex prompts varied. The adapted octopus gained a third clear star, but the astronaut lost the planet it was holding. The adapted model averaged **8.1 seconds per image** after startup in a separate 90-image benchmark. [Sana experiment results](https://github.com/BettiM7/GenMoji/blob/b541f46/sana-emoji/experiment_results/README.md)
