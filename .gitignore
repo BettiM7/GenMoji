@@ -18,6 +18,7 @@ coverage.xml
 
 # Virtual environments
 .venv/
+.venv-flux2/
 venv/
 env/
 ENV/
