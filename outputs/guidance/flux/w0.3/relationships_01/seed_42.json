@@ -1,0 +1,38 @@
+{
+  "model": "mflux-community/flux-2-klein-base-4b-mflux-q8",
+  "model_revision": "eba2ef41e5ac332b91f845f297086b23925e683d",
+  "mflux": "0.24.0",
+  "mlx": "0.32.5",
+  "steps": 28,
+  "guidance_scale": 4.0,
+  "scheduler": "flow_match_euler_discrete",
+  "negative_prompt": " ",
+  "resolution": [
+    512,
+    512
+  ],
+  "conditions_sha256": "e2fba0420aed551f8797e7cba79106db34e9f59c2c750d3fe02bf6893ba67a82",
+  "adapter": null,
+  "machine": "Apple M4 Pro",
+  "part": "1/2",
+  "method": "multi",
+  "nfe_per_step": 3,
+  "conditions": [
+    {
+      "text": "A sleepy penguin wearing a blue hat, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.3
+    },
+    {
+      "text": "A penguin drinking coffee, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.7
+    }
+  ],
+  "condition": "w0.3",
+  "prompt_id": "relationships_01",
+  "full_prompt": "A sleepy penguin drinking coffee while wearing a blue hat, flat vector emoji style, simple shapes, clean outlines, white background",
+  "category": "relationships",
+  "seed": 42,
+  "elapsed_seconds": 145.05932495894376,
+  "cold_generation": false,
+  "png_sha256": "82d8b4792bd366f316ad0797e8b7a12e5c489247eb9708396292c0d94f6c9966"
+}
