@@ -1,0 +1,562 @@
+{
+  "benchmark": "text-to-emoji-v1",
+  "answer_suffix": " Answer yes or no.",
+  "rule": "One yes/no question per expected element, in benchmark order. Templates follow the human scoring rules: colors and items on the named thing, a second character separate from the main one, emotions asked of the right character, actions with their participants and without colors. Written before the judge was run on any image.",
+  "questions": {
+    "simple_01": [
+      {
+        "type": "object",
+        "value": "avocado",
+        "question": "Is there an avocado in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "happy",
+        "question": "Does the avocado look happy?"
+      }
+    ],
+    "simple_02": [
+      {
+        "type": "object",
+        "value": "penguin",
+        "question": "Is there a penguin in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "sleepy",
+        "question": "Does the penguin look sleepy?"
+      }
+    ],
+    "simple_03": [
+      {
+        "type": "object",
+        "value": "robot",
+        "question": "Is there a robot in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "sad",
+        "question": "Does the robot look sad?"
+      }
+    ],
+    "simple_04": [
+      {
+        "type": "object",
+        "value": "strawberry",
+        "question": "Is there a strawberry in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "angry",
+        "question": "Does the strawberry look angry?"
+      }
+    ],
+    "simple_05": [
+      {
+        "type": "object",
+        "value": "octopus",
+        "question": "Is there an octopus in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "surprised",
+        "question": "Does the octopus look surprised?"
+      }
+    ],
+    "simple_06": [
+      {
+        "type": "object",
+        "value": "cactus",
+        "question": "Is there a cactus in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "laughing",
+        "question": "Is the cactus laughing?"
+      }
+    ],
+    "simple_07": [
+      {
+        "type": "object",
+        "value": "mushroom",
+        "question": "Is there a mushroom in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "frightened",
+        "question": "Does the mushroom look frightened?"
+      }
+    ],
+    "simple_08": [
+      {
+        "type": "object",
+        "value": "dinosaur",
+        "question": "Is there a dinosaur in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "cheerful",
+        "question": "Does the dinosaur look cheerful?"
+      }
+    ],
+    "simple_09": [
+      {
+        "type": "object",
+        "value": "cloud",
+        "question": "Is there a cloud in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "crying",
+        "question": "Is the cloud crying?"
+      }
+    ],
+    "simple_10": [
+      {
+        "type": "object",
+        "value": "toaster",
+        "question": "Is there a toaster in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "confused",
+        "question": "Does the toaster look confused?"
+      }
+    ],
+    "attributes_01": [
+      {
+        "type": "object",
+        "value": "avocado",
+        "question": "Is there an avocado in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "nervous",
+        "question": "Does the avocado look nervous?"
+      },
+      {
+        "type": "role",
+        "value": "astronaut",
+        "question": "Is the avocado dressed as an astronaut?"
+      }
+    ],
+    "attributes_02": [
+      {
+        "type": "object",
+        "value": "penguin",
+        "question": "Is there a penguin in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "sleepy",
+        "question": "Does the penguin look sleepy?"
+      },
+      {
+        "type": "accessory",
+        "value": "red scarf",
+        "question": "Is the penguin wearing a red scarf?"
+      }
+    ],
+    "attributes_03": [
+      {
+        "type": "object",
+        "value": "robot",
+        "question": "Is there a robot in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "happy",
+        "question": "Does the robot look happy?"
+      },
+      {
+        "type": "color",
+        "value": "blue robot",
+        "question": "Is the robot blue?"
+      },
+      {
+        "type": "accessory",
+        "value": "yellow hat",
+        "question": "Is the robot wearing a yellow hat?"
+      }
+    ],
+    "attributes_04": [
+      {
+        "type": "object",
+        "value": "cactus",
+        "question": "Is there a cactus in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "angry",
+        "question": "Does the cactus look angry?"
+      },
+      {
+        "type": "accessory",
+        "value": "sunglasses",
+        "question": "Is the cactus wearing sunglasses?"
+      }
+    ],
+    "attributes_05": [
+      {
+        "type": "object",
+        "value": "octopus",
+        "question": "Is there an octopus in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "surprised",
+        "question": "Does the octopus look surprised?"
+      },
+      {
+        "type": "color",
+        "value": "orange octopus",
+        "question": "Is the octopus orange?"
+      },
+      {
+        "type": "accessory",
+        "value": "crown",
+        "question": "Is the octopus wearing a crown?"
+      }
+    ],
+    "attributes_06": [
+      {
+        "type": "object",
+        "value": "strawberry",
+        "question": "Is there a strawberry in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "sad",
+        "question": "Does the strawberry look sad?"
+      },
+      {
+        "type": "accessory",
+        "value": "green umbrella",
+        "question": "Is there a green umbrella in the image?"
+      },
+      {
+        "type": "relation",
+        "value": "holding",
+        "question": "Is the strawberry holding the umbrella?"
+      }
+    ],
+    "attributes_07": [
+      {
+        "type": "object",
+        "value": "dinosaur",
+        "question": "Is there a dinosaur in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "smiling",
+        "question": "Is the dinosaur smiling?"
+      },
+      {
+        "type": "accessory",
+        "value": "purple boots",
+        "question": "Is the dinosaur wearing purple boots?"
+      }
+    ],
+    "attributes_08": [
+      {
+        "type": "object",
+        "value": "mushroom",
+        "question": "Is there a mushroom in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "frightened",
+        "question": "Does the mushroom look frightened?"
+      },
+      {
+        "type": "accessory",
+        "value": "tiny backpack",
+        "question": "Is the mushroom wearing a backpack?"
+      }
+    ],
+    "attributes_09": [
+      {
+        "type": "object",
+        "value": "cloud",
+        "question": "Is there a cloud in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "laughing",
+        "question": "Is the cloud laughing?"
+      },
+      {
+        "type": "accessory",
+        "value": "headphones",
+        "question": "Is the cloud wearing headphones?"
+      }
+    ],
+    "attributes_10": [
+      {
+        "type": "object",
+        "value": "toaster",
+        "question": "Is there a toaster in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "confused",
+        "question": "Does the toaster look confused?"
+      },
+      {
+        "type": "accessory",
+        "value": "red bow tie",
+        "question": "Is the toaster wearing a red bow tie?"
+      }
+    ],
+    "relationships_01": [
+      {
+        "type": "object",
+        "value": "penguin",
+        "question": "Is there a penguin in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "sleepy",
+        "question": "Does the penguin look sleepy?"
+      },
+      {
+        "type": "action",
+        "value": "drinking coffee",
+        "question": "Is the penguin drinking coffee?"
+      },
+      {
+        "type": "accessory",
+        "value": "blue hat",
+        "question": "Is the penguin wearing a blue hat?"
+      }
+    ],
+    "relationships_02": [
+      {
+        "type": "object",
+        "value": "avocado",
+        "question": "Is there an avocado in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "nervous",
+        "question": "Does the avocado look nervous?"
+      },
+      {
+        "type": "role",
+        "value": "astronaut",
+        "question": "Is the avocado dressed as an astronaut?"
+      },
+      {
+        "type": "action",
+        "value": "holding a tiny blue planet",
+        "question": "Is the avocado holding a planet?"
+      }
+    ],
+    "relationships_03": [
+      {
+        "type": "object",
+        "value": "robot",
+        "question": "Is there a robot in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "sad",
+        "question": "Does the robot look sad?"
+      },
+      {
+        "type": "action",
+        "value": "giving red flower to cat",
+        "question": "Is the robot giving a flower to the cat?"
+      },
+      {
+        "type": "second_object",
+        "value": "cat",
+        "question": "Is there a cat in the image, separate from the robot?"
+      },
+      {
+        "type": "second_emotion",
+        "value": "happy",
+        "question": "Does the cat look happy?"
+      }
+    ],
+    "relationships_04": [
+      {
+        "type": "object",
+        "value": "dinosaur",
+        "question": "Is there a dinosaur in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "cheerful",
+        "question": "Does the dinosaur look cheerful?"
+      },
+      {
+        "type": "action",
+        "value": "riding bicycle",
+        "question": "Is the dinosaur riding a bicycle?"
+      },
+      {
+        "type": "accessory",
+        "value": "yellow balloon",
+        "question": "Is there a yellow balloon in the image?"
+      }
+    ],
+    "relationships_05": [
+      {
+        "type": "object",
+        "value": "strawberry",
+        "question": "Is there a strawberry in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "angry",
+        "question": "Does the strawberry look angry?"
+      },
+      {
+        "type": "action",
+        "value": "chasing mushroom",
+        "question": "Is the strawberry chasing the mushroom?"
+      },
+      {
+        "type": "second_object",
+        "value": "mushroom",
+        "question": "Is there a mushroom in the image, separate from the strawberry?"
+      },
+      {
+        "type": "second_emotion",
+        "value": "smiling",
+        "question": "Is the mushroom smiling?"
+      }
+    ],
+    "relationships_06": [
+      {
+        "type": "object",
+        "value": "cactus",
+        "question": "Is there a cactus in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "frightened",
+        "question": "Does the cactus look frightened?"
+      },
+      {
+        "type": "action",
+        "value": "hiding behind pumpkin",
+        "question": "Is the cactus hiding behind the pumpkin?"
+      },
+      {
+        "type": "second_object",
+        "value": "orange pumpkin",
+        "question": "Is there an orange pumpkin in the image, separate from the cactus?"
+      }
+    ],
+    "relationships_07": [
+      {
+        "type": "object",
+        "value": "octopus",
+        "question": "Is there an octopus in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "surprised",
+        "question": "Does the octopus look surprised?"
+      },
+      {
+        "type": "action",
+        "value": "juggling",
+        "question": "Is the octopus juggling the stars?"
+      },
+      {
+        "type": "count",
+        "value": "three stars",
+        "question": "Are there exactly three stars in the image?"
+      },
+      {
+        "type": "color",
+        "value": "yellow stars",
+        "question": "Are the stars yellow?"
+      }
+    ],
+    "relationships_08": [
+      {
+        "type": "object",
+        "value": "cloud",
+        "question": "Is there a cloud in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "laughing",
+        "question": "Is the cloud laughing?"
+      },
+      {
+        "type": "action",
+        "value": "watering flower",
+        "question": "Is the cloud watering the flower?"
+      },
+      {
+        "type": "object_2",
+        "value": "small flower",
+        "question": "Is there a flower in the image?"
+      },
+      {
+        "type": "accessory",
+        "value": "blue watering can",
+        "question": "Is there a blue watering can in the image?"
+      }
+    ],
+    "relationships_09": [
+      {
+        "type": "object",
+        "value": "toaster",
+        "question": "Is there a toaster in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "confused",
+        "question": "Does the toaster look confused?"
+      },
+      {
+        "type": "action",
+        "value": "reading book",
+        "question": "Is the toaster reading a book?"
+      },
+      {
+        "type": "position",
+        "value": "sitting on chair",
+        "question": "Is the toaster sitting on a chair?"
+      }
+    ],
+    "relationships_10": [
+      {
+        "type": "object",
+        "value": "robot",
+        "question": "Is there a robot in the image?"
+      },
+      {
+        "type": "emotion",
+        "value": "crying",
+        "question": "Is the robot crying?"
+      },
+      {
+        "type": "action",
+        "value": "hugging penguin",
+        "question": "Is the robot hugging the penguin?"
+      },
+      {
+        "type": "second_object",
+        "value": "penguin",
+        "question": "Is there a penguin in the image, separate from the robot?"
+      },
+      {
+        "type": "second_emotion",
+        "value": "happy",
+        "question": "Does the penguin look happy?"
+      },
+      {
+        "type": "accessory",
+        "value": "red umbrella",
+        "question": "Is there a red umbrella in the image?"
+      }
+    ]
+  }
+}

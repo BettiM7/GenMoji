@@ -15,9 +15,47 @@ but their revision is `null`; their source content is still hashed. Retain the
 generated `provenance/` directory alongside experiment results. Record installed
 package versions with `python -m pip freeze > outputs/environment.txt`.
 
+## Curated v2 dataset (default for training)
+
+The full release trained poor adapters: 2,030 of its 4,495 images are skin-tone
+variants, about 700 more are flags, letters, keycaps, clock faces, logos and UI
+glyphs, and captions are bare Unicode names. `genmoji prepare` now curates by
+default (`--no-curate` restores the original selection):
+
+- Keep one image per skin-tone family (the toneless base, or the first variant
+  when no base exists).
+- Drop groups `flags`, `component` and subgroups `flags`, `subdivision-flag`,
+  `regional-indicator`, `symbol-other`, `keycap`, `alphanum`, `punctuation`,
+  `math`, `currency`, `arrow`, `av-symbol`, `geometric`, `time`, `ui-element`, `brand`.
+- Cap `people-body` at 25% of the result (`--people-fraction`), sampled by seeded hash.
+- Excluded hexcodes and reasons go to `provenance/excluded.json`; counts go to the manifest.
+- Transparent RGBA copies are written to `<output>/rgba/<split>/` (`--no-rgba` disables).
+  Training still uses the white-background RGB images.
+
+Captions come from a vision-language model, run once:
+
+```bash
+genmoji prepare --architecture sd15                       # data/processed/openmoji-512-curated
+python scripts/recaption_vlm.py data/processed/openmoji-512-curated \
+  --output data/captions/openmoji-vlm-captions.jsonl      # CUDA GPU, e.g. one L4
+genmoji prepare --architecture sd15 --captions data/captions/openmoji-vlm-captions.jsonl
+genmoji prepare --architecture sdxl --captions data/captions/openmoji-vlm-captions.jsonl
+```
+
+The last two write `openmoji-512-curated-vlm` and `openmoji-1024-curated-vlm`,
+the training defaults. With captions, each `text` in `metadata.jsonl` is a list
+of 20 strings; the Diffusers LoRA trainers pick one at random each time the
+image is drawn. It holds 40% `OpenMoji style emoji of <description>, on a white
+background.`, 40% `<Description>, flat vector emoji style, simple shapes, clean
+outlines, white background` (the benchmark phrasing), 10% the short Unicode-name
+caption and 10% empty strings (`--caption-dropout`). The
+[training notebook](../experiments/diffusion/colab_training.ipynb) runs all of
+these steps on Workbench or Colab.
+
 ## Processing choices
 
-- Render the full color SVG canvas directly at **512 × 512**, without upscaling a
+- Render the full color SVG canvas directly at **512 × 512** for SD1.5/Sana
+  or **1024 × 1024** for SDXL (`genmoji prepare --architecture sdxl`), without upscaling a
   72px PNG. Composite transparency onto **white** and save **RGB PNGs**.
 - Remove undefined local SVG marker references in memory before rendering
   (one OpenMoji 17.0.0 flag references an absent `Dot` marker that crashes CairoSVG).
@@ -26,10 +64,10 @@ package versions with `python -m pip freeze > outputs/environment.txt`.
 - Caption: `OpenMoji style emoji of {annotation}, on a white background.`
   Annotations come from OpenMoji, without invented attributes or keyword expansion.
   Inspect image/caption pairs before training; annotations can be terse or ambiguous.
-- Include all metadata entries (including flags, symbols, extras, and skin tones).
-  There is no hidden category filtering. Record any future filtering consistently
-  for both models, and regenerate both from that same selection.
-- Assign roughly 80% train / 10% validation / 10% test using SHA-256 of seed 42
+- With `--no-curate`, include all metadata entries (including flags, symbols,
+  extras, and skin tones). Curated datasets apply the documented filter above,
+  identically for both resolutions.
+- Assign roughly 90% train / 10% validation using SHA-256 of seed 42
   and a skin-tone family key. Skin-tone variants and their base stay together.
   Fractions are approximate because families are indivisible. Other related or
   near-duplicate designs can still cross splits; this is not a semantic holdout.
@@ -40,12 +78,12 @@ package versions with `python -m pip freeze > outputs/environment.txt`.
 - Existing output directories are refused. Use a new path when changing settings;
   processing failures do not publish a partial dataset.
 
-CLI overrides: `--source`, `--output`, `--resolution`, `--seed`,
+CLI overrides: `--architecture sd15|sdxl` (selects default resolution and output path), `--source`, `--output`, `--resolution`, `--seed`,
 `--validation-fraction`, `--test-fraction`, and `--limit`. A smoke subset can have
 empty held-out splits; use the full dataset for experiments.
-If a split is empty, loading the entire ImageFolder root can fail in Datasets;
-use the provided checker, which skips empty splits, or load a nonempty split's
-directory directly for smoke tests.
+Preparation omits empty split directories and records their zero counts in the
+manifest. For the former 80/10/10 split, pass `--test-fraction 0.1` and a separate
+`--output` path.
 
 ## Shared ingestion contract
 
@@ -62,7 +100,7 @@ these same `image` and `text` columns:
 ```python
 from datasets import load_dataset
 
-dataset = load_dataset("imagefolder", data_dir="data/processed/openmoji-512/imagefolder")
+dataset = load_dataset("imagefolder", data_dir="data/processed/openmoji-512-90-10/imagefolder")
 example = dataset["train"][0]
 assert example["image"].mode == "RGB"
 assert example["image"].size == (512, 512)
@@ -71,8 +109,9 @@ caption = example["text"]
 
 Use the `imagefolder/` path, not its parent containing provenance. To make a training
 example consume only the training split, pass `imagefolder/train` as the dataset
-path. Neither model's baseline inference needs training data; use the team's fixed
-evaluation prompts for inference. Emoji held-out images and novel-composition
+path. For baseline inference, use the
+[Text-to-Emoji v1 benchmark](../benchmarks/text-to-emoji-v1/evaluation_protocol.md).
+Emoji held-out images and novel-composition
 evaluation prompts measure different things.
 
 ## Training-script setup (separate GPU environment)
@@ -103,7 +142,7 @@ accepts this ImageFolder directly:
 ```bash
 accelerate launch external/diffusers/examples/text_to_image/train_text_to_image_lora.py \
   --pretrained_model_name_or_path stable-diffusion-v1-5/stable-diffusion-v1-5 \
-  --train_data_dir data/processed/openmoji-512/imagefolder/train \
+  --train_data_dir data/processed/openmoji-512-90-10/imagefolder/train \
   --image_column image --caption_column text \
   --resolution 512 --center_crop \
   --train_batch_size 1 --gradient_accumulation_steps 4 \
@@ -111,6 +150,21 @@ accelerate launch external/diffusers/examples/text_to_image/train_text_to_image_
   --max_train_steps 1000 --seed 42 \
   --output_dir outputs/diffusion/lora
 ```
+
+### Stable Diffusion XL / Person 1
+
+The shared launcher selects the pinned SDXL LoRA trainer and validates 1024px RGB
+metadata. Use the same architecture flag for PNG conversion and training:
+
+```bash
+genmoji prepare --architecture sdxl
+genmoji diffusion train --architecture sdxl --device cuda
+```
+
+This renders source SVGs directly at 1024px into `data/processed/openmoji-1024-90-10`;
+family-based splits and captions are identical to the 512px version. Outputs go
+to `outputs/diffusion/lora-sdxl`. In the Colab notebook, set `ARCHITECTURE` at
+the start to apply the selection to all steps, including archive restore and resume.
 
 ### Sana 0.6B / Person 2
 
@@ -121,7 +175,7 @@ loads local ImageFolder datasets via `--dataset_name` and supports per-image cap
 ```bash
 accelerate launch external/diffusers/examples/dreambooth/train_dreambooth_lora_sana.py \
   --pretrained_model_name_or_path Efficient-Large-Model/Sana_600M_512px_diffusers \
-  --dataset_name data/processed/openmoji-512/imagefolder/train \
+  --dataset_name data/processed/openmoji-512-90-10/imagefolder/train \
   --image_column image --caption_column text \
   --instance_prompt "OpenMoji style emoji" \
   --resolution 512 --center_crop \

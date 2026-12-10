@@ -1,0 +1,38 @@
+{
+  "model": "mflux-community/flux-2-klein-base-4b-mflux-q8",
+  "model_revision": "eba2ef41e5ac332b91f845f297086b23925e683d",
+  "mflux": "0.24.0",
+  "mlx": "0.32.5",
+  "steps": 28,
+  "guidance_scale": 4.0,
+  "scheduler": "flow_match_euler_discrete",
+  "negative_prompt": " ",
+  "resolution": [
+    512,
+    512
+  ],
+  "conditions_sha256": "e2fba0420aed551f8797e7cba79106db34e9f59c2c750d3fe02bf6893ba67a82",
+  "adapter": null,
+  "machine": "Apple M4 Pro",
+  "part": "2/2",
+  "method": "multi",
+  "nfe_per_step": 3,
+  "conditions": [
+    {
+      "text": "A sad strawberry, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.7
+    },
+    {
+      "text": "A strawberry holding a green umbrella, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.3
+    }
+  ],
+  "condition": "w0.7",
+  "prompt_id": "attributes_06",
+  "full_prompt": "A sad strawberry holding a green umbrella, flat vector emoji style, simple shapes, clean outlines, white background",
+  "category": "attributes",
+  "seed": 456,
+  "elapsed_seconds": 136.9136102909979,
+  "cold_generation": false,
+  "png_sha256": "94c6dfaacc30d3f651d69f534766f43364bcc67262070affc9ec25ab603990a4"
+}

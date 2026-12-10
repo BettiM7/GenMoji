@@ -1,0 +1,44 @@
+{
+  "model": "Efficient-Large-Model/Sana_600M_512px_diffusers",
+  "model_revision": "83d7a190bfd1fd070570a793d2dab5c7a3231b9d",
+  "variant": "fp16",
+  "dtype": "float16",
+  "text_encoder_dtype": "float32",
+  "vae_dtype": "float32",
+  "device": "mps",
+  "generator_device": "cpu",
+  "diffusers": "0.35.1",
+  "torch": "2.15.0",
+  "steps": 20,
+  "guidance_scale": 4.5,
+  "negative_prompt": "",
+  "resolution": [
+    512,
+    512
+  ],
+  "scheduler": "DPMSolverMultistepScheduler",
+  "conditions_sha256": "e2fba0420aed551f8797e7cba79106db34e9f59c2c750d3fe02bf6893ba67a82",
+  "adapter": null,
+  "machine": "Apple M4 Pro",
+  "part": "2/2",
+  "method": "multi",
+  "nfe_per_step": 3,
+  "conditions": [
+    {
+      "text": "A sleepy penguin, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.5
+    },
+    {
+      "text": "A penguin wearing a red scarf, flat vector emoji style, simple shapes, clean outlines, white background",
+      "weight": 0.5
+    }
+  ],
+  "condition": "w0.5",
+  "prompt_id": "attributes_02",
+  "full_prompt": "A sleepy penguin wearing a red scarf, flat vector emoji style, simple shapes, clean outlines, white background",
+  "category": "attributes",
+  "seed": 123,
+  "elapsed_seconds": 5.867902291000064,
+  "cold_generation": false,
+  "png_sha256": "da055c5f7bca00c17c51e9c8a967a7c335badcc2a24b601c8d6e6e3f8891b59c"
+}

@@ -53,4 +53,11 @@ data/processed/*
 !data/processed/.gitkeep
 outputs/*
 !outputs/.gitkeep
+# Guidance images on FLUX and Sana are small (~70 MB for both halves) and shared via Git
+!outputs/guidance/
+outputs/guidance/*
+!outputs/guidance/sana/
+!outputs/guidance/flux/
 external/
+
+/downloads/
