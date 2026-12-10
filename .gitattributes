@@ -1,0 +1,3 @@
+# Preserve archived CSV bytes for the experiment's recorded SHA-256 hashes.
+sana-emoji/full_training/human_adherence_worksheet.csv -text whitespace=cr-at-eol
+sana-emoji/full_training/human_review_worksheet.csv -text whitespace=cr-at-eol

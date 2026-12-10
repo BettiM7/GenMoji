@@ -1,0 +1,50 @@
+{
+  "validation_images": 32,
+  "selection": "deterministic category round-robin, unique held-out family, SHA256(full-eval42:id)",
+  "loss_seed": 1729,
+  "timestep_rule": "one fixed uniform timestep index per image, 1000 schedule entries",
+  "noise_rule": "fresh CPU generator seeded 1729+selection index per example; held fixed at every checkpoint",
+  "weighting": "none",
+  "checkpoints": [
+    0,
+    1000,
+    2000,
+    3000,
+    4045
+  ],
+  "development_prompts": "same separate six-prompt set as pilot; fixed before this run",
+  "style_metric": "No validated numerical style metric; human rubric only",
+  "reference_images": "the 32 selected real validation OpenMoji images",
+  "inference": {
+    "height": 512,
+    "width": 512,
+    "steps": 20,
+    "guidance_scale": 4.5,
+    "seed": 42,
+    "dtype": "float32",
+    "initial_noise": "identical explicit saved tensor across all cases"
+  },
+  "human_review": {
+    "style_outline": {
+      "range": "1-5",
+      "1": "inconsistent/complex/photo-like",
+      "3": "partially resembles OpenMoji",
+      "5": "consistent bold clean outlines"
+    },
+    "style_color_shape": {
+      "range": "1-5",
+      "1": "photographic shading/complex texture",
+      "3": "mixed flat and shaded",
+      "5": "flat clear colors and simple readable shapes"
+    },
+    "style_composition": {
+      "range": "1-5",
+      "1": "cluttered/cropped/unreadable",
+      "3": "partly icon-like",
+      "5": "clear isolated icon silhouette on white"
+    },
+    "adherence": "score each object, attribute and relation as present=1, incorrect/absent=0, uncertain=NA; require actual relation, not co-presence",
+    "artifacts": "yes/no plus description",
+    "protocol": "Use real reference sheet; randomize/blind checkpoint identity where feasible; at least two raters recommended; report disagreements. Do not fill human scores automatically."
+  }
+}

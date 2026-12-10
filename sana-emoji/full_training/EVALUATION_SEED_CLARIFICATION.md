@@ -1,0 +1,3 @@
+# Evaluation seed clarification
+
+Recorded during frozen-feature preprocessing, before optimizer updates. The executable trainer and EVALUATION_PROTOCOL.md use a fixed timestep-generator seed 1729+index and a separate fixed Gaussian-noise seed 101729+index. These are the actual, unchanged settings for every checkpoint. The short noise_rule description in the already-hashed evaluation_protocol.json omitted the 100000 offset; it is a documentation typo, not a changed seed or procedure. The immutable original file is retained for fingerprint consistency. validation_seed_schedule.json enumerates the exact seeds and IDs, and train_full.py is authoritative. Results record actual timestep/sigma per item. No training/evaluation parameters were changed by this clarification.

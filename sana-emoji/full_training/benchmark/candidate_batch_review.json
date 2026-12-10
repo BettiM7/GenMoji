@@ -1,0 +1,512 @@
+{
+  "simple_01": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "simple_02": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "simple_03": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Neutral-looking display; sadness unclear"
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "simple_04": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "simple_05": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "simple_06": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "simple_07": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Blank eyes; fear unclear"
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "No clear frightened face"
+    }
+  ],
+  "simple_08": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "simple_09": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Looks sad with rain below; clear tears are ambiguous"
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "simple_10": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Frown reads as sad or worried; confusion unclear"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Expression reads as apprehensive; confusion unclear"
+    }
+  ],
+  "attributes_01": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Astronaut gear and nervous expression unclear"
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "attributes_02": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "attributes_03": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "attributes_04": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Facial expression reads more like distress than anger"
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "attributes_05": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "attributes_06": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Umbrella is above the strawberry; no clear grip"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Umbrella is above the strawberry; no clear grip"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Umbrella is above the strawberry; no clear grip"
+    }
+  ],
+  "attributes_07": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "attributes_08": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Face lacks a clear frightened expression"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Pack appears in front rather than worn like a backpack"
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "attributes_09": [
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    }
+  ],
+  "attributes_10": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Red bow is perched on top rather than worn as a bow tie"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Red bow is on top; confusion unclear"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Bow tie is visible; face looks cheerful rather than confused"
+    }
+  ],
+  "relationships_01": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Cup in hand; no clear sipping"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Cup below beak; no clear sipping"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Cup beside beak; no clear sipping"
+    }
+  ],
+  "relationships_02": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Planet replaces avocado pit rather than being in its hands"
+    },
+    {
+      "style": true,
+      "adherence": true,
+      "notes": "Recognizable at 64 px and requested details visible."
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Planet held, but expression reads as surprise; nervousness unclear"
+    }
+  ],
+  "relationships_03": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Flower visible next to cat; robot sadness and handover unclear"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Robot reaches for stem; actual giving and robot sadness unclear"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Flower and cat visible; sadness and actual giving unclear"
+    }
+  ],
+  "relationships_04": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Cycling clear; balloon string does not clearly reach the dinosaur"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Cycling clear; no clear grip on balloon string"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Cycling clear; balloon appears behind the rider without a clear grip"
+    }
+  ],
+  "relationships_05": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Characters stand side by side; no clear chase"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Characters are close but no clear chase"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Characters stand apart; no clear chase"
+    }
+  ],
+  "relationships_06": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Fear appears on the pumpkin rather than the cactus"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Fear appears on the pumpkin rather than the cactus"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Cactus is behind pumpkin but no visible fear"
+    }
+  ],
+  "relationships_07": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Four yellow stars plus a blue star; count wrong"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Three large yellow stars plus a smaller yellow star; juggling ambiguous"
+    },
+    {
+      "style": false,
+      "adherence": false,
+      "notes": "More than three yellow stars; juggling ambiguous; Tiny star shapes and crowded tentacle details make the composite less readable at 64 px"
+    }
+  ],
+  "relationships_08": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Flowers and watering can visible, no clear pouring onto a flower"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Flower and can overlap, no clear watering"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Can and flowers visible, no clear watering"
+    }
+  ],
+  "relationships_09": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Sitting and book visible; confusion unclear"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Sitting and book visible; confusion unclear"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Sitting and book visible; confusion unclear"
+    }
+  ],
+  "relationships_10": [
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Both under umbrella; a hug is unclear"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Both under umbrella; tears and a hug are unclear"
+    },
+    {
+      "style": true,
+      "adherence": false,
+      "notes": "Both under umbrella; a hug is unclear"
+    }
+  ]
+}

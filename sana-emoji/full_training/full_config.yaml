@@ -1,0 +1,36 @@
+model_id: Efficient-Large-Model/Sana_600M_512px_diffusers
+revision: 83d7a190bfd1fd070570a793d2dab5c7a3231b9d
+dataset_root: datasets/openmoji-17.0.0-full
+train_manifest: datasets/openmoji-17.0.0-full/manifests/train.jsonl
+validation_manifest: datasets/openmoji-17.0.0-full/manifests/validation.jsonl
+output_dir: sana-emoji/full_training/runs/openmoji_full_rank4_epoch1_v1
+max_steps: 4045
+checkpoint_steps:
+- 1000
+- 2000
+- 3000
+- 4045
+rank: 4
+alpha: 4
+batch_size: 1
+dtype: float32
+learning_rate: 0.0001
+seed: 42
+validation:
+  samples: 4
+  categories:
+  - smileys-emotion
+  - animals-nature
+  - food-drink
+  - objects
+  seed: 42
+  steps: 20
+  guidance_scale: 4.5
+  checkpoint_steps:
+  - 0
+  - 1000
+  - 2000
+  - 3000
+  - 4045
+validation_loss_manifest: sana-emoji/full_training/validation_selection.jsonl
+gradient_accumulation_steps: 1

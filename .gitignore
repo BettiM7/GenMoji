@@ -18,7 +18,7 @@ coverage.xml
 
 # Virtual environments
 .venv/
-.venv-flux2/
+.venv-*/
 venv/
 env/
 ENV/
@@ -62,3 +62,45 @@ outputs/guidance/*
 external/
 
 /downloads/
+
+# Generated benchmark artifacts
+results/
+**/runs/
+
+# Model weights and training checkpoints (download or regenerate locally)
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.onnx
+
+# Local model/download caches and experiment trackers
+.cache/
+.huggingface/
+wandb/
+tensorboard/
+events.out.tfevents.*
+
+# Downloaded dataset archives
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Local preservation/rebuild checks; portable dataset manifests remain versioned
+/datasets/preservation_hashes.json
+/datasets/reproducibility_before.json
+/sana-emoji/feasibility/*preservation_hashes.json
+/sana-emoji/pilot/stage1_preservation.json
+/sana-emoji/pilot/klein/smoke_config.json
+/sana-emoji/pilot/klein/pilot_config.json
+/sana-emoji/pilot/composition/candidates.json
+/sana-emoji/pilot/composition/candidate_contact_sheet.png
+
+# Standalone inference test image (already tracked files are unaffected)
+/sana-emoji/sana_test.png
+
+# Let the nested Git ignore rules select dataset and experiment sources.
+# These take precedence over whole-folder excludes in existing local checkouts.
+!/datasets/
+!/sana-emoji/

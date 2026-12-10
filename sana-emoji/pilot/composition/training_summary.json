@@ -1,0 +1,29 @@
+{
+  "matched_sample_and_timestep_schedule": true,
+  "conditions": {
+    "original": {
+      "steps": 128,
+      "status": "complete",
+      "total_process_seconds": 140.63767458297662,
+      "peak_driver_bytes": 13374308352,
+      "peak_allocated_bytes": 10675574528,
+      "unique_training_images": 32,
+      "mean_loss": 0.33029485002043657,
+      "mean_step_seconds": 0.41491849932890545,
+      "peak_gradient_norm": 0.5042659044265747,
+      "checkpoint_checksums_verified": true
+    },
+    "descriptive": {
+      "steps": 128,
+      "status": "complete",
+      "total_process_seconds": 139.28825558300014,
+      "peak_driver_bytes": 13374308352,
+      "peak_allocated_bytes": 10673216512,
+      "unique_training_images": 32,
+      "mean_loss": 0.32405239896615967,
+      "mean_step_seconds": 0.41372423960137894,
+      "peak_gradient_norm": 0.2659410536289215,
+      "checkpoint_checksums_verified": true
+    }
+  }
+}

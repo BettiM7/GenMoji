@@ -1,0 +1,11 @@
+# Reproducible image payloads; keep metadata, manifests, reports and contact sheets
+openmoji-17.0.0/originals/png/
+openmoji-17.0.0/originals/unused_previews/
+openmoji-17.0.0/images/
+*.log
+
+# Full-collection payloads are reproducible from the pinned release
+openmoji-17.0.0-full/originals/png/
+openmoji-17.0.0-full/originals/openmoji.json
+openmoji-17.0.0-full/images/
+full_expansion_preservation.json

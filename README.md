@@ -1,8 +1,10 @@
 # GenMoji
 
-Text-to-emoji project using **Stable Diffusion 1.5 + LoRA**, **Sana 0.6B (512px)**,
-and compositional guidance. Responsibilities and research scope are in
-[work_split.md](work_split.md).
+Text-to-emoji project using **Stable Diffusion 1.5 + LoRA**, flow-matching
+experiments on **Sana** and **FLUX.2 Klein**, and compositional guidance.
+Responsibilities and research scope are in [work_split.md](work_split.md).
+For the flow-matching findings, start with the
+[experiment results and blind reviewer handoff](sana-emoji/experiment_results/README.md).
 
 ## Setup and prepare the shared dataset
 
@@ -82,9 +84,55 @@ outputs/                  # model adapters, images, logs; ignored by Git
 tests/                    # data pipeline regression tests
 ```
 
+### Flow-matching experiments (Sana and FLUX.2 Klein)
+
+The flow-matching work is self-contained under `sana-emoji/`, with its own dataset
+manifests and benchmark copy:
+
+```text
+shared/                      # Frozen prompts, seeds, and evaluation protocol
+datasets/
+  openmoji-17.0.0-full/      # Full collection manifests and provenance
+  openmoji-17.0.0/           # Historical curated subset
+  tools/                     # Dataset preparation and validation
+sana-emoji/
+  run_sana_baseline.py       # Pretrained Sana baseline
+  feasibility/               # One-update training diagnostics
+  pilot/                     # Bounded adaptation experiments
+    composition/             # Caption comparison
+    sana_1600m/              # Larger Sana configuration
+    klein/                   # Klein training and blind review tools
+  full_training/
+    benchmark/               # Matched generation and scoring scripts
+  experiment_results/        # Findings, metrics, and selected figures
+```
+
+| Folder | Contents |
+| --- | --- |
+| [shared/](shared/) | Frozen 30-prompt benchmark, three seed IDs, and shared evaluation protocol |
+| [datasets/](datasets/README.md) | OpenMoji manifests, provenance, licensing, dataset preparation and validation |
+| [sana-emoji/](sana-emoji/README.md) | Baseline setup and generation |
+| [sana-emoji/pilot/](sana-emoji/pilot/README.md) | LoRA feasibility follow-ups, bounded Sana training, caption pilot, and Klein experiment |
+| [sana-emoji/full_training/](sana-emoji/full_training/README.md) | Full OpenMoji training run and matched benchmark scripts |
+| [sana-emoji/experiment_results/](sana-emoji/experiment_results/README.md) | Shareable results, selected figures, and review handoff |
+
+Sana uses its own environment in `sana-emoji/.venv`; see the
+[Sana setup instructions](sana-emoji/README.md#setup) and
+[dataset reconstruction instructions](datasets/README.md). From the repository
+root, validate the shared benchmark without loading a model:
+
+```bash
+sana-emoji/.venv/bin/python sana-emoji/run_sana_baseline.py --validate-only
+```
+
+Raw OpenMoji images, local model weights, feature caches, run directories, and
+blind review bundles are kept locally. The versioned manifests identify the
+sources and checksums needed to reconstruct the dataset.
+
 ## LoRA weights
 
-Adapters are not in Git. All trained LoRA weights are in the team's shared
+Adapters are not in Git, except the small Sana 1.6B demo adapter in
+`sana-emoji/demo/weights/`. All other trained LoRA weights are in the team's shared
 Google Drive folder. Download the checkpoint folder you need and place it under
 `outputs/diffusion/` with the name below, which is where the scripts look for it.
 Only `pytorch_lora_weights.safetensors` is needed for generation; the optimizer

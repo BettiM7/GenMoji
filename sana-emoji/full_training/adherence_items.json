@@ -1,0 +1,122 @@
+{
+  "dev_01": [
+    [
+      "object",
+      "pear"
+    ],
+    [
+      "attribute",
+      "smiling"
+    ]
+  ],
+  "dev_02": [
+    [
+      "object",
+      "teapot"
+    ],
+    [
+      "attribute",
+      "cheerful"
+    ]
+  ],
+  "dev_03": [
+    [
+      "object",
+      "red panda"
+    ],
+    [
+      "attribute",
+      "sleepy"
+    ],
+    [
+      "attribute",
+      "blue scarf"
+    ],
+    [
+      "relation",
+      "red panda wearing scarf"
+    ]
+  ],
+  "dev_04": [
+    [
+      "object",
+      "suitcase"
+    ],
+    [
+      "attribute",
+      "purple suitcase"
+    ],
+    [
+      "attribute",
+      "worried expression"
+    ],
+    [
+      "attribute",
+      "yellow boots"
+    ],
+    [
+      "relation",
+      "suitcase wearing boots"
+    ]
+  ],
+  "dev_05": [
+    [
+      "object",
+      "fox"
+    ],
+    [
+      "object",
+      "turtle"
+    ],
+    [
+      "object",
+      "balloon"
+    ],
+    [
+      "attribute",
+      "small fox"
+    ],
+    [
+      "attribute",
+      "blue balloon"
+    ],
+    [
+      "attribute",
+      "smiling turtle"
+    ],
+    [
+      "relation",
+      "fox handing balloon to turtle"
+    ]
+  ],
+  "dev_06": [
+    [
+      "object",
+      "toaster"
+    ],
+    [
+      "object",
+      "map"
+    ],
+    [
+      "object",
+      "bicycle"
+    ],
+    [
+      "attribute",
+      "friendly toaster"
+    ],
+    [
+      "attribute",
+      "green bicycle"
+    ],
+    [
+      "relation",
+      "toaster reading map"
+    ],
+    [
+      "relation",
+      "toaster beside bicycle"
+    ]
+  ]
+}
