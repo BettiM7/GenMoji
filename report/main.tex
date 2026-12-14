@@ -1,0 +1,184 @@
+% GenMoji: final written report (Generative AI, USI)
+%
+% Course rules (from the project page):
+%   * at most 3 pages (check whether references count; keep them short to be safe)
+%   * describe: task, data sources, evaluation/analysis, challenges and limitations
+%   * deadline: 18 December, 23:59
+%
+% Build:  latexmk main.tex   -> build/main.pdf   (clean: latexmk -C)
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}{../poster/assets/}}
+
+% Placeholder marker: grey italic text, so unfinished parts stand out in the PDF.
+% Remove every \todo{} before submitting:  grep -n 'todo{' main.tex
+\newcommand{\todo}[1]{\textcolor{gray}{\textit{[#1]}}}
+
+\begin{document}
+
+\title{GenMoji: Text-to-Emoji Generation with Diffusion,\\
+Flow Matching and Compositional Guidance}
+
+\author{
+\IEEEauthorblockN{Michelangelo Bettini}
+\IEEEauthorblockA{\textit{Universit\`a della Svizzera italiana}\\
+Lugano, Switzerland}
+\and
+\IEEEauthorblockN{Fatih Tekin}
+\IEEEauthorblockA{\textit{Universit\`a della Svizzera italiana}\\
+Lugano, Switzerland}
+\and
+\IEEEauthorblockN{Alessio Barletta}
+\IEEEauthorblockA{\textit{Universit\`a della Svizzera italiana}\\
+Lugano, Switzerland}
+}
+
+\maketitle
+
+\begin{abstract}
+\todo{4--6 sentences: the task, the three approaches, the shared benchmark,
+the main finding per approach, one-line takeaway.}
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Introduction and Task}
+\label{sec:intro}
+% What we generate (emoji-style images from free-text prompts), why it is hard
+% (style + composition of unusual concepts), the three research questions,
+% and a one-sentence summary of the findings. Cite the base methods here.
+\todo{Task definition and motivation.} \newline
+By applying a variety of methods such as LoRA and compositional guidance, is it possible to align pre-trained text-to-image models to create complex emojis with a consistent style?
+\newline
+\todo{Research questions: (Q1) diffusion + LoRA, (Q2) flow matching,
+(Q3) compositional guidance.}
+
+\todo{Contributions / short summary of results.}
+
+\begin{figure*}[t]
+\centering
+\setlength{\tabcolsep}{1pt}
+\newcommand{\dimg}[2]{\IfFileExists{figures/diffusion/#1_#2.png}{\includegraphics[width=0.128\textwidth]{diffusion/#1_#2}}{\fbox{\parbox[c][0.118\textwidth][c]{0.118\textwidth}{\centering\tiny missing}}}}
+\begin{tabular}{cccc@{\hspace{8pt}}c@{\hspace{8pt}}ccc}
+\multicolumn{4}{c}{(a) v1 vs.\ v2 data} & & \multicolumn{3}{c}{(b) v2 adapters, all three models} \\
+\cmidrule(lr){1-4}\cmidrule(lr){6-8}
+\multicolumn{2}{c}{SD 1.5} & \multicolumn{2}{c}{SDXL} & & & & \\
+\scriptsize v1, 2k & \scriptsize v2, 2k & \scriptsize v1, 1k & \scriptsize v2, 500 & & \scriptsize SD 1.5, 2k & \scriptsize SDXL, 500 & \scriptsize FLUX.2 Klein, 1k, $w{=}0.5$ \\
+\dimg{sd15_v1}{simple_01} & \dimg{sd15_v2}{simple_01} & \dimg{sdxl_v1}{simple_01} & \dimg{sdxl_v2_500}{simple_01} & & \dimg{sd15_v2}{simple_01} & \dimg{sdxl_v2_500}{simple_01} & \dimg{klein_v2}{simple_01} \\
+\dimg{sd15_v1}{attributes_03} & \dimg{sd15_v2}{attributes_03} & \dimg{sdxl_v1}{attributes_03} & \dimg{sdxl_v2_500}{attributes_03} & & \dimg{sd15_v2}{attributes_03} & \dimg{sdxl_v2_500}{attributes_03} & \dimg{klein_v2}{attributes_03} \\
+\dimg{sd15_v1}{relationships_01} & \dimg{sd15_v2}{relationships_01} & \dimg{sdxl_v1}{relationships_01} & \dimg{sdxl_v2_500}{relationships_01} & & \dimg{sd15_v2}{relationships_01} & \dimg{sdxl_v2_500}{relationships_01} & \dimg{klein_v2}{relationships_01} \\
+\end{tabular}
+\caption{LoRA results on one prompt per benchmark category (rows: ``a happy avocado'', ``a happy blue robot wearing a yellow hat'', ``a sleepy penguin drinking coffee while wearing a blue hat''), with seed 456 (seed 123 for SDXL); labels give the dataset version and training step. (a) The v1 adapters add frames, scattered shapes, tiled patterns and grey backgrounds, and the black square is an image blacked out by the SD 1.5 safety checker. With v2, SD 1.5 draws the subject alone on white, while SDXL still tiles the avocado and keeps a grey background. (b) The chosen v2 checkpoint of each model.}
+\label{fig:diffusion}
+\end{figure*}
+
+% ---------------------------------------------------------------------------
+\section{Data Sources}
+\label{sec:data}
+% OpenMoji 17.0.0 (CC BY-SA 4.0), rendering, curation (v1 vs v2), captions
+% (Unicode names vs VLM captions), splits. Also the Text-to-Emoji v1 benchmark
+% prompts (30 prompts, 3 categories, 3 seeds).
+\subsection{Training data}
+The training data comes from OpenMoji 17.0.0~\cite{openmoji} which is an open-source emoji set. For SD1.5, SDXL and FLUX.2 Klein, a preparation script renders every SVG directly at the training resolution (512\,px, or 1024\,px for SDXL) on a white background, without upscaling and without flips or other augmentations, since mirroring an emoji or its text can change its meaning. The output follows the Hugging Face ImageFolder format, which is the input format expected by the Diffusers training scripts.
+
+For the LoRA on SD1.5 and SDXL, the initial version of the dataset (v1) had all 4,495 images (with captions like "OpenMoji style emoji of \{name\}, on a white background"). This turned out to be a poor choice: 2,030 of the images are skin-tone variants of the same emoji, around 700 are things like flags, letters, keycaps, clocks etc.\ (which aren’t really pictures) and the name tells one nothing about what the picture is. For the second version (v2) only one image per skin-tone family was kept, the non-pictorial groups were dropped and the people category was capped at 25\%, leaving about 1,700 images split roughly 90/10. Each image was then described once by the vision-language model Qwen2.5-VL-7B-Instruct. This description was used in various caption formats (OpenMoji template 40\%, the same phrasing as the benchmark prompt 40\%, the short unicode name 10\%, and an empty caption 10\%) that the trainer chooses at each step (the latter acting as caption-dropout for CFG.
+
+\subsection{Evaluation benchmark}
+All the approaches were tested on the same benchmark (Text-to-Emoji v1), i.e. 30 prompts (divided into 3 sets of 10 - \emph{simple}, \emph{attributes} and \emph{relationships}) with seeds 42, 123 and 456 (hence 90 images). Each prompt ended with "flat vector emoji style, simple shapes, clean outlines, white background".
+
+% ---------------------------------------------------------------------------
+\section{Methods}
+\label{sec:methods}
+
+\subsection{LoRA on SD 1.5, SDXL and FLUX.2 Klein}
+\label{sec:diffusion}
+Initially the aim was just to try Stable Diffusion 1.5 (a small and old model). The architecture is based on a Latent Diffusion Model i.e. the denoising happens in the compressed latent space thereby reducing the computational and memory load. For doing the LoRA training the unmodified diffusers v0.35.1 trainers (from the HuggingFace diffusers github repo) were used. In terms of the setup the free tier of Colab (on a T4) was used for the initial training run. However the results were not great (Fig.~\ref{fig:diffusion}a, 1st column). The adapter seemed to learn the thick outlines but would add extra stuff like frames, random shapes or greys. Also the safety checker incorrectly blacked out 6 of the 36 test images. Because the results were not usable, the experiment was broadened adding also Stable Diffusion XL, which uses the same latent diffusion architecture as SD1.5 but with a significantly larger U-net, deeper transformer blocks, two text encoders instead of one, and larger native resolution. But also in this case the outputted images weren't satisfactory (Fig.~\ref{fig:diffusion}a, 3rd column). 
+
+The following approach was to rebuild the dataset (Section~\ref{sec:data}) and repeat the training. This time on an L4 in Vertex AI Workbench and extended to also FLUX.2 Klein Base 4B (a recent and much bigger model). Unlike the other two it doesn't use a U-net but a 4B parameter transformer trained with flow matching. It still works in the latent space of a VAE, but the image and the text are processed together as one sequence of tokens by the transformer, and the text encoder is an LLM (Qwen3 4B) instead of CLIP. Only a LoRA adapter on the UNet or transformer was trained, i.e. the VAE and the text encoders were frozen. Both SD 1.5 and SDXL were trained via a small launcher around the diffusers scripts that pins the model revision, hashes the training data, records what the actual command and package versions were and won’t allow resuming a run if the data or hyperparams change. The v2 adapters use a rank 32, lr $10^{-4}$ (cosine sched), 100 warmup steps, bs=4, noise offset 0.05 and min-snr weighting ($\gamma=5$) for 3,000 steps (7 epochs). FLUX.2 Klein didn’t fit into the 24\,GB of the L4 (standard setup) so it was done via the dreambooth LoRA script in the diffusers main branch (FP8 transformer, latent cache, text embeds, 8-bit adamw and rank 16) for 1,500 steps. The checkpoints were then compared visually on 1 prompt per category and 3 seeds. The choices made were 2k for SD 1.5, 500 for SDXL and 1k @ lora weight 0.5 for FLUX.2 Klein.
+
+\subsection{Flow matching}
+\label{sec:flow}
+% Sana 0.6B / 1.6B, FLUX.2 Klein pilot; training on Apple Silicon.
+\todo{Method and training setup.}
+
+\subsection{Compositional guidance}
+\label{sec:guidance}
+% Standard CFG and the split-prompt variant.
+\todo{Method.}
+\begin{equation}
+\hat{\epsilon} = \epsilon_u + s\,\bigl[w(\epsilon_A-\epsilon_u) + (1-w)(\epsilon_B-\epsilon_u)\bigr]
+\label{eq:split}
+\end{equation}
+
+% ---------------------------------------------------------------------------
+\section{Evaluation and Analysis}
+\label{sec:eval}
+% Rating protocol (blind review, elements present, style 1-5, defects),
+% then results per question. Keep one table + one or two figures max.
+\subsection{Protocol}
+\todo{How images were rated, who rated them, agreement.}
+
+\subsection{Results}
+\emph{Q1: diffusion with LoRA.} Each adapter was examined visually in comparison to the base model using 1 prompt per category and 3 seeds (Fig.~\ref{fig:diffusion}). In case of v2 data SD 1.5 draws one subject on white for all 9 test images, whereas v1 rarely does. SDXL overfits quickly: step 500 and step 1,000 are fine, but starting from step 2,000, 7 out of 9 images turn into patterns or fragments, and since base SDXL already fits these prompts quite well, the adapter helps little. FLUX.2 Klein did not fail at all (all 54 of images contain one subject on white), and learned the style after step 250. However, the LoRA modifies drawing style, rather than the subjects themselves, and this results in less vivid facial expressions (note that the avocado in Fig.~\ref{fig:diffusion}b is not smiling). Reworking of two relationship prompts into an absolutely clear form did not help much either: the penguin remained without a coffee cup, and the robot fused with the cat into two cat robots (for only one seed). Overall, the quality of the dataset was more important than hyperparameters.
+
+\todo{Results for Q2, Q3, then the cross-model comparison.}
+
+\begin{table}[t]
+\caption{\todo{Caption}}
+\label{tab:models}
+\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & Elements shown (\%) & Time / image (s) \\
+\midrule
+\todo{model} & \todo{--} & \todo{--} \\
+\todo{model} & \todo{--} & \todo{--} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+% \includegraphics[width=\linewidth]{example-figure}
+\fbox{\parbox[c][3cm][c]{0.9\linewidth}{\centering\todo{figure}}}
+\caption{\todo{Caption}}
+\label{fig:examples}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Challenges and Limitations}
+\label{sec:limits}
+In the case of LoRA training for SD1.5, SDXL and Flux models, the primary issue was connected with computing resources. Free Colab T4 servers would terminate after 35-55 minutes, and so training had to restart from the checkpoint that would be actually saved to google Drive since there would be some lag between those two resources. The issue of the conflict between the system \texttt{cuDNN} and PyTorch \texttt{cuDNN} existed in Vertex AI Workbench, and since Python 3.12 is not provided in the available kernels, it was necessary to create an additional environment using \texttt{uv}. FLUX.2 Klein could fit into memory only in the configuration of FP8 transformer, the cached embeddings, and the 8-bit optimizer described above. Finally, bad v1 dataset required redesigning of the whole dataset and retraining of the adapters.
+
+\todo{Challenges of the other branches.}
+
+Regarding the drawbacks, the adapters were only evaluated based on their visual look, and selection of checkpoints is based on 9 pictures per condition. The adapters had varying rankings, budgets, and hardware, and using the same seed generates different noise for each model; hence, the comparison is not entirely fair. Lastly, the dataset has very limited interaction among objects; hence, the LoRA can learn the style and not the composition.
+
+\todo{Other limitations (few prompts, AI rater).}
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+For Q1, a LoRA trained on curated and well-captioned OpenMoji data is enough to teach the emoji style to all three diffusion models, but it does not make them follow complex prompts any better. A natural next step is to add training images and captions that show interactions, such as two characters or an object being used, and to add automatic metrics like CLIPScore instead of only judging the images by eye.
+
+\todo{Answer to Q2 and Q3; future work.}
+
+% Team-split note, if the course asks for it:
+% \section*{Contributions}
+% \todo{Who did what.}
+
+% \nocite{*} lists every entry so the template compiles before anything is cited.
+% Delete it once the text has real \cite{} commands.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

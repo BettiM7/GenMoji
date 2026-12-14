@@ -1,0 +1,13 @@
+# LaTeX build output
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+build/
+
+# Personal, AI-generated notes: never commit (report must be human-written)
+notes/
