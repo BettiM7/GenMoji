@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenMoji · USI Generative AI</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --ink:#151515; --purple:#141414; --muted:#5b5a55; --line:#d6d5ce; font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; color:var(--ink); background:#fffdf6 }
+* { box-sizing:border-box }
+body,h1,h2,h3,p,figure { margin:0 }
+button,input,textarea { font:inherit; color:inherit; accent-color:var(--purple) }
+button,a { cursor:pointer; transition:background .16s,transform .16s,color .16s }
+button { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:none; background:transparent; border-radius:12px; padding:9px 12px; font-weight:600; font-size:14px }
+button:hover:not(:disabled) { background:#ffe753; color:black }
+button:active:not(:disabled) { transform:scale(.97) }
+button:disabled { cursor:default; opacity:.65 }
+:focus-visible { outline:3px solid #2260af; outline-offset:3px }
+svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none }
+[hidden] { display:none!important }
+.wrap { width:min(1180px,91%); margin:auto }
+.row { display:flex; align-items:center; gap:12px }
+header { position:sticky; top:0; z-index:2; background:#fffdf6; border-bottom:1px solid var(--line) }
+header .wrap { min-height:72px; width:94% }
+.brand { font-weight:900; font-size:30px; letter-spacing:-2px }
+.course { font-weight:600; font-size:15px; border-left:1px solid #ccc9d8; padding-left:16px; margin-left:4px }
+#status { margin-left:auto; color:var(--muted); font-size:13px; font-weight:550; gap:9px }
+#status:before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:#e29921; box-shadow:0 0 0 4px #fef2d8 }
+#status[data-state=ready]:before { background:#18a574; box-shadow:0 0 0 4px #dcf7ed }
+#status:is([data-state=error],[data-state=offline]):before { background:#dc3851; box-shadow:0 0 0 4px #ffe3e9 }
+#help { margin-left:12px; border:0; text-decoration:underline; text-underline-offset:4px }
+#help:hover { border-color:var(--purple) }
+main { background:#fffdf6 }
+.hero { position:relative; isolation:isolate; min-height:calc(100svh - 73px); display:grid; place-items:center; padding:70px 0 105px; overflow:hidden }
+#field { position:absolute; inset:0; pointer-events:none; z-index:-1; mask-image:radial-gradient(ellipse max(49vw,540px) max(41vh,310px) at center,transparent 54%,#0002 70%,#000 99%) }
+.tracks { position:absolute; inset:-20% -25%; display:flex; flex-direction:column; justify-content:center; transform:rotate(-9deg) }
+.track { display:flex; width:max-content; animation:slide 100s linear infinite; opacity:.78 }
+.track:nth-child(even) { animation-direction:reverse }
+.track img { width:max(13vw,125px); height:max(16vh,105px,4vw); padding:clamp(9px,1.6vh,22px) 0; object-fit:contain }
+@keyframes slide { to { transform:translateX(-50%) } }
+.paused .track,body:has(dialog[open]) .track { animation-play-state:paused }
+.hero .wrap { text-align:center }
+h1 { font:900 clamp(78px,11vw,174px)/1 Arial,sans-serif; letter-spacing:-.074em; padding-right:.085em; margin-bottom:36px; color:#111 }
+h1 img { width:.82em; margin:0 -.1em 0 -.064em; vertical-align:-.14em; transform:rotate(12deg) }
+form { max-width:750px; margin:auto }
+.composer { padding:7px; border-radius:12px; border:2px solid #141414; background:white; gap:8px; box-shadow:4px 5px 0 #141414 }
+.composer:focus-within { box-shadow:4px 5px 0 #141414,0 0 0 5px #ffdf51 }
+textarea { border:0; resize:none; flex:1; min-width:0; padding:0 14px; background:none; font-size:21px; line-height:26px; max-height:130px }
+textarea:focus { outline:none }
+textarea::placeholder { color:#747470 }
+.primary { background:#161616; color:white; padding:0 22px; min-height:54px; border-radius:6px; font-size:17px; gap:16px }
+.primary:hover:not(:disabled) { color:black; background:#ffdf38 }
+.examples { justify-content:space-between; margin-top:16px }
+.examples button { background:#fffdf6 }
+.examples button,.chip,#motion { border-radius:5px; font-weight:550; font-size:15px }
+#motion { position:absolute; bottom:20px; left:3%; background:#fffdf6; border:1px solid #222; font-size:13px }
+#motion svg { width:15px; height:15px }
+.chip { border:1px solid #ccc; background:white }
+.panel,dialog { padding:24px; background:white; border-radius:20px; border:1px solid var(--line); text-align:left; color:inherit }
+.panel { margin-top:18px; font-size:14px }
+.panel .row,.section-head,.toolbar { flex-wrap:wrap; justify-content:space-between }
+input[type=number] { padding:7px; border:1px solid #cecbdc; border-radius:8px; width:72px }
+#seed { width:130px }
+table { border-collapse:collapse; width:100%; margin:12px 0 }
+td,th { padding:7px 3px; border-bottom:1px solid var(--line) }
+td:last-child,th:last-child { text-align:right }
+.muted,th,figcaption { color:var(--muted); font-size:14px; line-height:1.5 }
+.error,[data-state=error] .state { color:#ac213a; overflow-wrap:anywhere }
+.error { margin-top:16px }
+.results { scroll-margin-top:74px; padding:34px 0 46px }
+h2 { letter-spacing:-.045em; font-size:26px }
+.section-head { margin-bottom:20px }
+.toolbar { gap:10px }
+#summary { overflow-wrap:anywhere; margin:-8px 0 18px }
+.grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px }
+.model { background:white; border:1px solid var(--line); border-radius:20px; padding:16px; box-shadow:0 3px 6px #29215304 }
+.model-head { gap:10px; margin-bottom:14px }
+h3 { font-size:17px; letter-spacing:-.035em }
+.mark { width:34px; height:34px; padding:6px; border-radius:10px; background:var(--tint); color:var(--accent); stroke-width:2 }
+.sd15 { --accent:#7540dc; --tint:#efe6ff }
+.sana { --accent:#c9621b; --tint:#fff0db }
+.sdxl { --accent:#007f75; --tint:#d8f8ed }
+.flux2 { --accent:#3565cf; --tint:#e3edff }
+.tile { display:grid; place-items:center; width:100%; aspect-ratio:1; padding:0; border-radius:12px; border:1px solid #eeedf3; overflow:hidden; position:relative; background:#fffdf6 }
+.tile:disabled { opacity:1 }
+.tile img { width:100%; height:100%; object-fit:contain; display:block }
+.tile:enabled { cursor:zoom-in }
+.tile:enabled:hover { border-color:var(--accent) }
+.tile .zoom { position:absolute; bottom:8px; right:8px; background:#fffffff2; color:var(--ink); padding:6px; width:30px; height:30px; border-radius:9px; opacity:0 }
+.tile:hover .zoom,.tile:focus-visible .zoom { opacity:1 }
+.state { font-weight:500; color:var(--muted); padding:10px; max-height:100%; overflow:auto; width:100% }
+.tile[data-state=running] { background:var(--tint); color:var(--accent) }
+.tile[data-state=running] .state:before { content:""; display:block; margin:0 auto 14px; width:24px; height:24px; border:3px solid white; border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite }
+@keyframes spin { to { transform:rotate(360deg) } }
+@media (prefers-reduced-motion:reduce) { *,:before { transition:none!important } }
+figcaption { margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:13px; flex-wrap:wrap }
+#grid[data-view=both] figure+figure { margin-top:16px; padding-top:16px; border-top:1px solid var(--line) }
+a { color:#164db2; text-decoration:none }
+a:hover { text-decoration:underline }
+#views { padding:4px; border-radius:15px; background:#eceae3; gap:2px }
+#views [aria-pressed=true] { background:white; color:#111; box-shadow:0 1px 4px #29215314 }
+#grid[data-view=lora] .base,#grid[data-view=base] .lora { display:none }
+dialog { width:min(92%,520px); box-shadow:0 12px 80px #201d3233 }
+dialog::backdrop { background:#19133188; backdrop-filter:blur(5px) }
+dialog button { float:right }
+dialog p { margin-top:18px; line-height:1.55 }
+#viewer { width:min(94%,75vh,820px) }
+#viewer img { width:100%; display:block; margin-top:16px }
+@media(min-width:901px) {
+ #grid[data-view=both] .tile { max-width:clamp(146px,calc(50vh - 190px),265px); margin:auto }
+ .results:has(#grid[data-view]) { padding-top:16px; min-height:calc(100vh - 74px) }
+ .results:has(#grid[data-view]) .section-head { margin-bottom:12px }
+}
+@media(min-width:901px) and (max-height:830px) {
+ header .wrap { min-height:60px }
+ .hero { min-height:calc(100svh - 61px) }
+ .results { padding-top:18px; scroll-margin-top:62px }
+ .section-head { margin-bottom:12px }
+ .model { padding:12px }
+ .model-head { margin-bottom:10px }
+ figcaption { margin-top:6px }
+}
+@media(max-width:1050px){
+ .grid { gap:12px }
+ .model { padding:11px }
+ .model-head { gap:6px }
+ h3 { font-size:15px }
+}
+@media(max-width:900px){
+ .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .course { display:none }
+}
+@media(max-width:680px){
+ header .wrap { min-height:60px; gap:8px }
+ #status { font-size:12px; max-width:55%; text-align:right }
+ #help { font-size:0; gap:0; padding:8px; margin-left:4px }
+ #fullscreen { display:none }
+ .hero { min-height:calc(100svh - 61px); padding:50px 0 80px }
+ h1 { font-size:19vw; margin-bottom:24px }
+ #field { mask-image:linear-gradient(#000, #0009 18%,transparent 34% 66%,#0009 82%,#000) }
+ .track img { width:26vw; height:14vh; padding:10px 0 }
+ .examples button { font-size:14px; padding:8px 4px }
+ .composer { flex-wrap:wrap; padding:8px; border-radius:17px }
+ textarea { font-size:16px; padding:0 6px }
+ .primary { width:100%; min-height:46px; border-radius:11px }
+ .examples { margin-top:14px }
+ .panel { padding:12px; font-size:12px }
+ .muted,th { font-size:12px }
+ .results { padding-top:24px }
+ h2 { font-size:22px }
+ .grid { gap:10px }
+ .model { padding:9px; border-radius:15px }
+ .mark { width:24px; height:24px; padding:4px; border-radius:7px }
+ .model-head { margin-bottom:9px; min-height:32px }
+ h3,figcaption { font-size:12px }
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+  <symbol id="sd15" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="sana" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M5 19 19 5M8 3l8 18M3 8l18 8M3 16l18-8M8 21l8-18"/></symbol>
+  <symbol id="sdxl" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+  <symbol id="flux2" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></symbol>
+</svg>
+<header>
+  <div class="wrap row">
+    <span class="brand">USI</span><span class="course">Generative AI</span>
+    <span class="row" id="status" role="status">Connecting…</span>
+    <button id="help" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>How it works</button>
+    <button id="fullscreen" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg><use href="#expand"/></svg></button>
+  </div>
+</header>
+<main>
+<section class="hero">
+  <div id="field" aria-hidden="true"><div class="tracks"></div></div>
+  <div class="wrap">
+    <h1 aria-label="GenMoji">GenM<img src="openmoji/1F603.svg" alt="">ji</h1>
+    <form id="form">
+      <div class="composer row">
+        <textarea id="prompt" rows="1" required maxlength="400" aria-label="Describe your emoji" placeholder="Describe your emoji…"></textarea>
+        <button class="primary" id="generate" disabled><span id="action">Generate</span><svg viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+      </div>
+      <div class="examples row">
+        <button type="button" id="random"><svg viewBox="0 0 24 24"><g transform="rotate(15 12 12)"><rect x="4" y="4" width="16" height="16" rx="4"/><path stroke-width="3" d="M8.5 8.5h0m7 7h0M12 12h0"/></g></svg>Random prompt</button>
+        <button type="button" id="settings-toggle" title="Generation settings" aria-label="Generation settings" aria-controls="options" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Settings
+        </button>
+      </div>
+      <div id="options" class="panel" hidden>
+        <div class="row">
+          <label>Seed <input type="number" id="seed" min="0" max="4294967295" placeholder="Random"></label>
+          <label><input type="checkbox" id="style" checked> Add emoji style suffix</label>
+        </div>
+        <p id="style-text" class="muted"></p>
+        <table aria-label="Model settings">
+          <thead><tr><th>Model</th><th>LoRA</th><th>Steps</th><th><label title="Turn CFG on or off for all models"><input type="checkbox" id="cfg-all" checked aria-label="Use CFG for all models"> CFG</label></th></tr></thead>
+          <tbody id="settings"><tr><td colspan="4">Waiting for server…</td></tr></tbody>
+        </table>
+        <p class="muted">CFG controls how strongly a model follows the prompt. Untick it to generate without CFG (guidance scale 1, about twice as fast). Both images in each pair use the same CFG and seed.</p>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+    </form>
+  </div>
+  <button id="motion"><svg viewBox="0 0 24 24"><path fill="currentColor"/></svg><span></span></button>
+</section>
+<section class="wrap results" aria-labelledby="results-heading" hidden>
+  <div class="section-head row">
+    <h2 id="results-heading">Model comparison</h2>
+    <button id="again" class="chip" hidden>↑ New prompt</button>
+    <div class="row" id="views" hidden>
+      <button data-view="both" aria-pressed="true">Both</button>
+      <button data-view="lora" aria-pressed="false">With LoRA</button>
+      <button data-view="base" aria-pressed="false">Base</button>
+    </div>
+  </div>
+  <div id="summary" class="muted" hidden></div>
+  <div class="grid" id="grid"></div>
+</section>
+</main>
+<dialog id="about" aria-labelledby="about-title">
+  <button aria-label="Close">✕</button><h2 id="about-title">How it works</h2>
+  <p>Can a general image model learn to draw emojis? Enter a description and four models each create two images.</p>
+  <p><strong>With LoRA</strong>, we add a small set of weights trained on OpenMoji artwork. The <strong>base</strong> image comes from the original model. We keep the prompt, seed and guidance fixed within each pair so you can see what changed.</p>
+  <p>Use Settings to adjust the seed and guidance. Select any result to enlarge it.</p>
+  <p class="muted">Università della Svizzera italiana · Generative AI · 2026</p>
+  <p class="muted">Training and background artwork by <a href="https://openmoji.org/" target="_blank" rel="noopener">OpenMoji</a>, HfG Schwäbisch Gmünd and contributors, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</dialog>
+<dialog id="viewer" aria-labelledby="image-title">
+  <button aria-label="Close">✕</button><h3 id="image-title"></h3><img alt="">
+</dialog>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const el = (tag, {dataset = {}, ...props} = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    Object.assign(node.dataset, dataset);
+    node.append(...children);
+    return node;
+  };
+  const form = byId("form"), promptInput = byId("prompt"), seedInput = byId("seed");
+  const status = byId("status"), button = byId("generate"), error = byId("error");
+  let models = [];
+  let serverState = "connecting";
+  let jobId = null;
+  let statusTimer, jobTimer;
+
+  function showError(message) {
+    error.textContent = message || "";
+    error.hidden = !message;
+  }
+
+  function loraText(model) {
+    if (!model.lora) return "not found";
+    return `step ${model.lora.step ?? "?"} · weight ${model.lora.weight}`;
+  }
+
+  const grid = byId("grid"), options = byId("options"), viewer = byId("viewer");
+  const rows = [
+    "1F680 1F351 1F984 1F3A7 1F349 1F40C 1F60E 1F6F8 1F955 1F433 1F319 1F98B",
+    "1F3BE 1F338 1F419 1F354 1F4F8 1F427 1F34B 1F608 1F3B8 1F995 1F369 1F388",
+    "1F431 1F355 1F30D 1F34E 1F916 1F339 1F420 1F3C0 1F9C0 1F340 1F4A1 1F986",
+    "1F335 1F344 1F98A 1F366 1F30A 1F525 1F438 1F3A8 1F37F 1F41D 1F381 1F42C",
+    "1F308 1F951 1F41D 1F981 1F353 1F47B 1F3B2 1F332 1F63B 1F34D 1F388 1F422",
+    "1F409 1F366 1F33B 1F419 1F3AE 1F349 1F98B 1F47D 1F6B2 1F352 1F433 1F3B9",
+    "1F369 1F43C 1F3A8 1F34A 1F980 26A1 1F354 1F427 1F335 1F929 1F6F8 1F337",
+  ];
+  const tracks = document.querySelector(".tracks");
+  rows.forEach((row, index) => {
+    const track = el("div", {className:"track"});
+    const codes = row.split(" ");
+    // Two identical strips let the loop wrap without a visible jump.
+    for (const code of [...codes, ...codes]) {
+      track.append(el("img", {src:"openmoji/" + code + ".svg", alt:"", draggable:false}));
+    }
+    track.style.animationDelay = -index * 13 + "s";
+    track.style.animationDuration = (88 + index * 5) + "s";
+    tracks.append(track);
+  });
+
+  const motion = byId("motion");
+  function pauseBackground(paused) {
+    tracks.classList.toggle("paused", paused);
+    motion.querySelector("span").textContent = paused ? "Play motion" : "Pause motion";
+    motion.querySelector("path").setAttribute("d", paused ? "M6 3l14 9-14 9Z" : "M5 4h4v16H5ZM15 4h4v16h-4Z");
+  }
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  pauseBackground(reduced.matches);
+  reduced.addEventListener("change", () => pauseBackground(reduced.matches));
+  motion.onclick = () => pauseBackground(!tracks.classList.contains("paused"));
+  new IntersectionObserver(([entry]) => {
+    tracks.parentElement.classList.toggle("paused", !entry.isIntersecting);
+  }).observe(byId("field"));
+
+  let submitting = false;
+
+  function icon(id, className) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const use = document.createElementNS(svg.namespaceURI, "use");
+    use.setAttribute("href", "#" + id);
+    svg.append(use);
+    svg.setAttribute("class", className);
+    svg.setAttribute("aria-hidden", "true");
+    return svg;
+  }
+
+  function modelCard(key, name) {
+    const card = el("article", {className: "model " + key},
+      el("div", {className: "model-head row"}, icon(key, "mark"), el("h3", {textContent:name})));
+    grid.append(card);
+    return card;
+  }
+
+  function figureFor(id, variant, title) {
+    const img = el("img", {alt:"", hidden:true});
+    const tile = el("button", {type:"button", className:"tile", id:"tile-" + id, disabled:true},
+      el("span", {className:"state"}), img, icon("expand","zoom"));
+    tile.addEventListener("click", () => {
+      byId("image-title").textContent = title;
+      viewer.querySelector("img").src = img.src;
+      viewer.querySelector("img").alt = img.alt;
+      viewer.showModal();
+    });
+    return el("figure", {className:variant}, tile,
+      el("figcaption", {id:"cap-" + id}, el("span"), el("span")));
+  }
+
+  function buildResults() {
+    document.querySelector(".results").hidden = false;
+    byId("again").hidden = byId("views").hidden = byId("summary").hidden = false;
+    views[0].click();
+    grid.replaceChildren();
+    for (const model of models) {
+      const card = modelCard(model.key, model.name);
+      for (const variant of ["lora","base"]) {
+        const label = variant === "lora" ? "With LoRA" : "Base";
+        card.append(figureFor(model.key + "-" + variant, variant, model.name + " · " + label));
+      }
+    }
+  }
+
+  function updateSettings() {
+    const settings = byId("settings");
+    if (!byId("cfg-sd15")) settings.replaceChildren();
+    for (const model of models) {
+      let cfg = byId("cfg-" + model.key);
+      if (!cfg) {
+        cfg = el("input", {type:"number", id:"cfg-" + model.key, min:1, max:20, step:0.5, value:model.cfg});
+        cfg.setAttribute("aria-label", "CFG for " + model.name);
+        const on = el("input", {type:"checkbox", id:"cfg-on-" + model.key, checked:true});
+        on.setAttribute("aria-label", "Use CFG for " + model.name);
+        on.onchange = () => { cfg.disabled = !on.checked; syncCfgAll(); };
+        settings.append(el("tr", {}, el("td", {textContent:model.name}),
+          el("td", {id:"lora-" + model.key}), el("td", {textContent:model.steps}), el("td", {}, on, " ", cfg)));
+      }
+      const info = byId("lora-" + model.key);
+      info.textContent = model.state === "ready" ? loraText(model) : model.state;
+      info.title = model.message || model.lora?.path || "";
+      cfg.title = model.resolution + "px";
+    }
+  }
+
+  // null = CFG off for that model.
+  function cfgOf(key) {
+    if (!byId("cfg-on-" + key).checked) return null;
+    const input = byId("cfg-" + key);
+    return input.value === "" ? models.find(m => m.key === key).cfg : Number(input.value);
+  }
+
+  const cfgAll = byId("cfg-all");
+  function syncCfgAll() {
+    const boxes = models.map(m => byId("cfg-on-" + m.key));
+    const on = boxes.filter(box => box.checked).length;
+    cfgAll.checked = on === boxes.length;
+    cfgAll.indeterminate = on > 0 && on < boxes.length;
+  }
+  cfgAll.onchange = () => {
+    for (const model of models) {
+      byId("cfg-on-" + model.key).checked = cfgAll.checked;
+      byId("cfg-" + model.key).disabled = !cfgAll.checked;
+    }
+  };
+
+  async function refreshStatus() {
+    clearTimeout(statusTimer);
+    try {
+      const response = await fetch("/api/status");
+      if (!response.ok) throw new Error("Could not reach the demo server.");
+      const data = await response.json();
+      if (serverState === "offline") showError("");
+      models = data.models;
+      updateSettings();
+      status.title = data.gpu || "";
+      byId("style-text").textContent = "Appends: “" + data.style + "”";
+      serverState = data.state;
+      status.dataset.state = data.state;
+      const loaded = models.filter((m) => m.state === "ready" || m.state === "error").length;
+      if (data.state === "loading") status.textContent = `Loading models ${loaded}/${models.length}…`;
+      else if (data.state === "error") status.textContent = "Models unavailable";
+      else if (!jobId) {
+        const ready = models.every(m => m.state === "ready" && m.lora);
+        status.textContent = data.fake ? "Preview mode" : ready ? "Models ready" : "Some models or LoRAs unavailable";
+      }
+      if (data.state === "error") showError(data.message);
+      button.disabled = submitting || jobId !== null || data.state === "error";
+      button.title = data.state === "loading" ? "You can submit now; it runs once the models are loaded." : "";
+      if (data.state === "loading") statusTimer = setTimeout(refreshStatus, 1500);
+    } catch (failure) {
+      serverState = "offline";
+      status.dataset.state = "offline";
+      status.textContent = "Server offline";
+      button.disabled = true;
+      showError(failure.message + " Is the SSH tunnel open?");
+      statusTimer = setTimeout(refreshStatus, 3000);
+    }
+  }
+
+  function renderJob(job) {
+    const done = job.results.filter((r) => ["done", "error", "skipped"].includes(r.state)).length;
+    const running = job.results.find((r) => r.state === "running");
+    const name = (key) => models.find((m) => m.key === key).name;
+    if (byId("summary").dataset.job !== job.id) {
+      byId("summary").dataset.job = job.id;
+      const seedButton = el("button", {type: "button", className: "chip", textContent: "Reuse seed"});
+      seedButton.addEventListener("click", () => { seedInput.value = job.seed; toggleSettings(true); seedInput.focus(); });
+      byId("summary").replaceChildren(`Seed ${job.seed} · “${job.full_prompt}” · `,
+        el("strong", {id: "total"}), " ", seedButton);
+    }
+    byId("total").textContent = job.total_seconds == null ? "waiting to start"
+      : `${job.state === "done" ? "total" : "running"} ${job.total_seconds.toFixed(1)} s`;
+    if (job.state === "done") status.textContent = `Done in ${job.total_seconds.toFixed(1)} s`;
+
+    if (job.state === "queued") status.textContent = job.ahead ? `Queued behind ${job.ahead} job(s)` : "Waiting for models to load…";
+    else if (job.state === "running") status.textContent =
+      `Generating ${done + 1}/${job.results.length}` + (running ? ` · ${name(running.model)} ${running.variant === "lora" ? "with LoRA" : "base"}` : "");
+
+    for (const result of job.results) {
+      const id = `${result.model}-${result.variant}`;
+      const tile = byId("tile-" + id);
+      const state = tile.querySelector(".state");
+      const img = tile.querySelector("img");
+      const [left, right] = byId("cap-" + id).children;
+      tile.dataset.state = result.state;
+      tile.disabled = result.state !== "done";
+      if (!tile.disabled && img.getAttribute("src") === result.image) continue;
+      left.textContent = `${result.variant === "lora" ? "LoRA" : "Base"} · ${result.cfg == null ? "no CFG" : "CFG " + result.cfg}`;
+      if (result.state === "done") {
+        if (img.getAttribute("src") !== result.image) {
+          img.src = result.image;
+          img.alt = `${name(result.model)} ${result.variant === "lora" ? "with LoRA" : "base model"}: ${job.prompt}`;
+        }
+        img.hidden = false;
+        state.hidden = true;
+        left.textContent += ` · ${result.seconds} s`;
+        right.replaceChildren(el("a", {className: "download", href: result.image,
+          download: `genmoji-${job.seed}-${id}.png`, textContent: "Download"}));
+      } else {
+        img.hidden = true;
+        img.removeAttribute("src");
+        state.hidden = false;
+        right.replaceChildren();
+
+        state.textContent = {
+          queued: "Queued",
+          running: `Generating… ${Math.floor(result.elapsed || 0)} s`,
+          skipped: result.message || "Skipped",
+          error: result.message || "Failed",
+        }[result.state] || result.state;
+      }
+    }
+  }
+
+  async function pollJob() {
+    clearTimeout(jobTimer);
+    try {
+      const response = await fetch("/api/jobs/" + jobId);
+      const job = await response.json();
+      if (response.status === 404) {
+        jobId = null;
+        byId("action").textContent = "Generate";
+        showError("This run is no longer available. Please generate again.");
+        refreshStatus();
+        return;
+      }
+      if (!response.ok) throw new Error(job.error);
+      showError(job.state === "error" ? "Generation stopped. Please try again." : "");
+      renderJob(job);
+      if (job.state === "done" || job.state === "error") {
+        jobId = null;
+        byId("action").textContent = "Generate";
+        await refreshStatus();
+        if (job.state === "done" && serverState === "ready") status.textContent = `Done in ${job.total_seconds.toFixed(1)} s`;
+        return;
+      }
+    } catch (failure) {
+      showError(failure.message);
+    }
+    jobTimer = setTimeout(pollJob, 800);
+  }
+
+  function resizePrompt() {
+    promptInput.style.height = "26px";
+    promptInput.style.height = promptInput.scrollHeight + "px";
+  }
+
+  function fillPrompt(text) {
+    promptInput.value = text;
+    resizePrompt();
+    promptInput.focus();
+  }
+
+  const ideas = [
+    "A happy avocado", "A happy blue robot wearing a yellow hat", "A sleepy penguin drinking coffee",
+    "A robot giving a red flower to a happy cat", "A blue axolotl wearing round yellow glasses",
+    "A penguin wearing a red scarf", "An angry cactus wearing sunglasses",
+    "A purple octopus playing the drums", "A smiling croissant riding a skateboard",
+    "A tiny green alien eating pizza", "A golden retriever dressed as an astronaut"
+  ];
+  byId("random").onclick = () => {
+    const choices = ideas.filter(text => text !== promptInput.value);
+    fillPrompt(choices[Math.floor(Math.random() * choices.length)]);
+  };
+  promptInput.oninput = resizePrompt;
+  window.addEventListener("resize", resizePrompt);
+  promptInput.onkeydown = event => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (!button.disabled) form.requestSubmit(button);
+    }
+  };
+  function toggleSettings(open) {
+    options.hidden = !open;
+    byId("settings-toggle").setAttribute("aria-expanded", String(open));
+  }
+  byId("settings-toggle").onclick = () => toggleSettings(options.hidden);
+  options.addEventListener("invalid", () => toggleSettings(true), true);
+  byId("again").onclick = () => {
+    window.scrollTo(0, 0);
+    promptInput.focus();
+    promptInput.select();
+  };
+  byId("help").onclick = () => byId("about").showModal();
+  document.querySelectorAll("dialog").forEach(dialog => {
+    dialog.querySelector("button").onclick = () => dialog.close();
+    dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+  });
+  byId("fullscreen").hidden = !document.fullscreenEnabled;
+  byId("fullscreen").onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  };
+  const views = document.querySelectorAll("#views button");
+  views.forEach(view => view.onclick = () => {
+    grid.dataset.view = view.dataset.view;
+    views.forEach(item => item.setAttribute("aria-pressed", String(item === view)));
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (jobId || serverState === "offline" || serverState === "error") return;
+    const prompt = promptInput.value.trim();
+    if (!prompt) { showError("Describe the emoji you want to create."); promptInput.focus(); return; }
+    const seed = seedInput.value === "" ? null : Number(seedInput.value);
+    const cfg = Object.fromEntries(models.map((m) => [m.key, cfgOf(m.key)]));
+    showError("");
+    button.disabled = true;
+    submitting = true;
+    byId("action").textContent = "Generating…";
+    try {
+      const response = await fetch("/api/jobs", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({prompt, seed, style: byId("style").checked, cfg}),
+      });
+      const job = await response.json();
+      if (!response.ok) throw new Error(job.error);
+      jobId = job.id;
+      submitting = false;
+      toggleSettings(false);
+      buildResults();
+      renderJob(job);
+      promptInput.blur();
+      document.querySelector(".results").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+      pollJob();
+    } catch (failure) {
+      showError(failure.message);
+      submitting = false;
+      button.disabled = false;
+      byId("action").textContent = "Generate";
+    }
+  });
+
+  if (location.protocol === "file:") {
+    status.textContent = "Offline preview";
+    button.title = "Start demo/server.py and open localhost:8765 to generate images.";
+    byId("settings-toggle").hidden = true;
+  } else {
+    refreshStatus();
+  }
+</script>
+</body>
+</html>
