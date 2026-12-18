@@ -67,7 +67,7 @@ By applying a variety of methods such as LoRA and compositional guidance, is it 
 \begin{figure*}[t]
 \centering
 \setlength{\tabcolsep}{1pt}
-\newcommand{\dimg}[2]{\IfFileExists{figures/diffusion/#1_#2.png}{\includegraphics[width=0.128\textwidth]{diffusion/#1_#2}}{\fbox{\parbox[c][0.118\textwidth][c]{0.118\textwidth}{\centering\tiny missing}}}}
+\newcommand{\dimg}[2]{\IfFileExists{figures/diffusion/#1_#2.png}{\includegraphics[width=0.115\textwidth]{diffusion/#1_#2}}{\fbox{\parbox[c][0.118\textwidth][c]{0.118\textwidth}{\centering\tiny missing}}}}
 \begin{tabular}{cccc@{\hspace{8pt}}c@{\hspace{8pt}}ccc}
 \multicolumn{4}{c}{(a) v1 vs.\ v2 data} & & \multicolumn{3}{c}{(b) v2 adapters, all three models} \\
 \cmidrule(lr){1-4}\cmidrule(lr){6-8}
@@ -92,6 +92,8 @@ The training data comes from OpenMoji 17.0.0~\cite{openmoji} which is an open-so
 
 For the LoRA on SD1.5 and SDXL, the initial version of the dataset (v1) had all 4,495 images (with captions like "OpenMoji style emoji of \{name\}, on a white background"). This turned out to be a poor choice: 2,030 of the images are skin-tone variants of the same emoji, around 700 are things like flags, letters, keycaps, clocks etc.\ (which aren’t really pictures) and the name tells one nothing about what the picture is. For the second version (v2) only one image per skin-tone family was kept, the non-pictorial groups were dropped and the people category was capped at 25\%, leaving about 1,700 images split roughly 90/10. Each image was then described once by the vision-language model Qwen2.5-VL-7B-Instruct. This description was used in various caption formats (OpenMoji template 40\%, the same phrasing as the benchmark prompt 40\%, the short unicode name 10\%, and an empty caption 10\%) that the trainer chooses at each step (the latter acting as caption-dropout for CFG.
 
+For Sana, we decided to keep all 4,495 OpenMoji images, including flags and skin-tone variants. We used the same caption template for each image, filling in the official OpenMoji name. We prepared the images at $512\times512$ on white backgrounds and split them into 4,045 training and 450 validation images. We kept related variants and near-duplicates together. For our first tests, we took 24 training images from each of eight categories, giving us 192 images.
+
 \subsection{Evaluation benchmark}
 All the approaches were tested on the same benchmark (Text-to-Emoji v1), i.e. 30 prompts (divided into 3 sets of 10 - \emph{simple}, \emph{attributes} and \emph{relationships}) with seeds 42, 123 and 456 (hence 90 images). Each prompt ended with "flat vector emoji style, simple shapes, clean outlines, white background".
 
@@ -107,8 +109,11 @@ The following approach was to rebuild the dataset (Section~\ref{sec:data}) and r
 
 \subsection{Flow matching}
 \label{sec:flow}
-% Sana 0.6B / 1.6B, FLUX.2 Klein pilot; training on Apple Silicon.
-\todo{Method and training setup.}
+Initially, we planned to use Sana 0.6B~\cite{xie2025sana} since we wanted to see how far we could get on an Apple M4 Pro with 24\,GB of unified memory. We trained only the LoRA adapters~\cite{hu2022lora} on the query, key and value projections of the attention layers. We kept the base transformer, text encoder and autoencoder frozen.
+
+For flow matching~\cite{lipman2023flow}, we mixed the image latent $z$ with Gaussian noise $\epsilon$ to get $z_t=(1-t)z+t\epsilon$. The model predicts the velocity along this path. We minimized the mean squared error between its prediction and $\epsilon-z$ using AdamW, a learning rate of $10^{-4}$, batch size 1 and LoRA rank 4 with $\alpha=4$.
+
+We first tried 200 steps on the 192 images. Once this worked, we trained a new adapter for one epoch on all 4,045 training images. The outlines became clearer, but Sana often drew both objects without showing how they interacted. We tried different LoRA strengths, seeds and, in a separate experiment, more descriptive captions. Since the same issue kept coming up, we decided to try Sana 1.6B. We repeated the 200-step pilot on the same 192 images with the same rank-4 LoRA and optimizer settings.
 
 \subsection{Compositional guidance}
 \label{sec:guidance}
@@ -128,11 +133,37 @@ The following approach was to rebuild the dataset (Section~\ref{sec:data}) and r
 \todo{How images were rated, who rated them, agreement.}
 
 \subsection{Results}
-\emph{Q1: diffusion with LoRA.} Each adapter was examined visually in comparison to the base model using 1 prompt per category and 3 seeds (Fig.~\ref{fig:diffusion}). In case of v2 data SD 1.5 draws one subject on white for all 9 test images, whereas v1 rarely does. SDXL overfits quickly: step 500 and step 1,000 are fine, but starting from step 2,000, 7 out of 9 images turn into patterns or fragments, and since base SDXL already fits these prompts quite well, the adapter helps little. FLUX.2 Klein did not fail at all (all 54 of images contain one subject on white), and learned the style after step 250. However, the LoRA modifies drawing style, rather than the subjects themselves, and this results in less vivid facial expressions (note that the avocado in Fig.~\ref{fig:diffusion}b is not smiling). Reworking of two relationship prompts into an absolutely clear form did not help much either: the penguin remained without a coffee cup, and the robot fused with the cat into two cat robots (for only one seed). Overall, the quality of the dataset was more important than hyperparameters.
+\emph{Q1: diffusion with LoRA.} Each adapter was examined visually in comparison to the base model using 1 prompt per category and 3 seeds (Fig.~\ref{fig:diffusion}). In case of v2 data SD 1.5 draws one subject on white for all 9 test images, whereas v1 rarely does. SDXL overfits quickly: step 500 and step 1,000 are fine, but starting from step 2,000, 7 out of 9 images turn into patterns or fragments, and since base SDXL already fits these prompts quite well, the adapter helps little. FLUX.2 Klein did not fail at all (all 54 of images contain one subject on white), and learned the style after step 250. However, the LoRA modifies drawing style, rather than the subjects themselves, and this results in less vivid facial expressions (note that the avocado in Fig.~\ref{fig:diffusion}b is not smiling).
 
-\todo{Results for Q2, Q3, then the cross-model comparison.}
+\begingroup\interlinepenalty=10000
+Reworking of two relationship prompts into an absolutely clear form did not help much either: the penguin remained without a coffee cup, and the robot fused with the cat into two cat robots (for only one seed). Overall, the quality of the dataset was more important than hyperparameters.\par
+\endgroup
 
-\begin{table}[t]
+\emph{Q2: flow matching with Sana.} The full 0.6B run took about 82 minutes. On 32 fixed validation examples, the loss dropped from 0.368 to 0.294. This told us how well Sana predicted velocity, but we still had to check whether the images looked like emojis and showed what we asked for.
+
+How much did the seed matter? With 0.6B at step 1,000 and LoRA strength 0.35, we judged that the first image met both criteria for 13 of 30 prompts. With three seeds, we found at least one such image for 19 prompts. This covered all 10 simple prompts and 8 of 10 attribute prompts, but only 1 of 10 relationship prompts.
+
+\begin{figure}[!ht]
+\centering
+\setlength{\tabcolsep}{2pt}
+\newcommand{\sanaimg}[1]{\includegraphics[width=.266\linewidth]{sana/#1}}
+\begin{tabular}{@{}rccc@{}}
+ & \scriptsize Simple & \scriptsize Attributes & \scriptsize Relationships \\
+\midrule
+\raisebox{.12\linewidth}{\footnotesize 0.6B} &
+\sanaimg{06_simple_07_s42} & \sanaimg{06_attributes_03_s123} & \sanaimg{06_relationships_04_s123} \\
+\raisebox{.12\linewidth}{\footnotesize 1.6B} &
+\sanaimg{16_simple_07_s42} & \sanaimg{16_attributes_03_s123} & \sanaimg{16_relationships_04_s123}
+\end{tabular}
+\caption{Adapted Sana outputs for a frightened mushroom (seed 42), a happy blue robot wearing a yellow hat and a cheerful dinosaur riding a bicycle while carrying a yellow balloon (both seed 123).}
+\label{fig:sana}
+\end{figure}
+
+What surprised us was how well Sana 1.6B did with just the 192 pilot images. We compared both models on the same 30 prompts and three seeds ($512\times512$, 20 steps, guidance scale 4.5). With 1.6B at step 200 and strength 1.0, the mushroom actually looks frightened and the dinosaur holds the balloon string in its hand (Fig.~\ref{fig:sana}). For the happy blue robot, though, only 0.6B got the smile right. We preferred 1.6B for the demo, even though it took 8.1\,s per image on average after warm-up, compared with 3.8\,s for 0.6B.
+
+\todo{Results for Q3, then the cross-model comparison.}
+
+\begin{table}[!ht]
 \caption{\todo{Caption}}
 \label{tab:models}
 \centering
@@ -146,22 +177,16 @@ Model & Elements shown (\%) & Time / image (s) \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
-\centering
-% \includegraphics[width=\linewidth]{example-figure}
-\fbox{\parbox[c][3cm][c]{0.9\linewidth}{\centering\todo{figure}}}
-\caption{\todo{Caption}}
-\label{fig:examples}
-\end{figure}
-
 % ---------------------------------------------------------------------------
 \section{Challenges and Limitations}
 \label{sec:limits}
 In the case of LoRA training for SD1.5, SDXL and Flux models, the primary issue was connected with computing resources. Free Colab T4 servers would terminate after 35-55 minutes, and so training had to restart from the checkpoint that would be actually saved to google Drive since there would be some lag between those two resources. The issue of the conflict between the system \texttt{cuDNN} and PyTorch \texttt{cuDNN} existed in Vertex AI Workbench, and since Python 3.12 is not provided in the available kernels, it was necessary to create an additional environment using \texttt{uv}. FLUX.2 Klein could fit into memory only in the configuration of FP8 transformer, the cached embeddings, and the 8-bit optimizer described above. Finally, bad v1 dataset required redesigning of the whole dataset and retraining of the adapters.
 
-\todo{Challenges of the other branches.}
+To stay within the laptop's memory, we used gradient checkpointing and cached the text embeddings and image latents. With stronger LoRA settings, we sometimes lost details such as facial expressions. Since we compared checkpoints with different numbers of training steps and LoRA strengths, we cannot tell how much of the difference came from model size alone.
 
-Regarding the drawbacks, the adapters were only evaluated based on their visual look, and selection of checkpoints is based on 9 pictures per condition. The adapters had varying rankings, budgets, and hardware, and using the same seed generates different noise for each model; hence, the comparison is not entirely fair. Lastly, the dataset has very limited interaction among objects; hence, the LoRA can learn the style and not the composition.
+\todo{Challenges of compositional guidance.}
+
+For Q1, the adapters were only evaluated based on their visual look, and selection of checkpoints is based on 9 pictures per condition. The adapters had varying rankings, budgets, and hardware, and using the same seed generates different noise for each model; hence, the comparison is not entirely fair. Lastly, the dataset has very limited interaction among objects; hence, the LoRA can learn the style and not the composition.
 
 \todo{Other limitations (few prompts, AI rater).}
 
@@ -170,7 +195,9 @@ Regarding the drawbacks, the adapters were only evaluated based on their visual 
 \label{sec:conclusion}
 For Q1, a LoRA trained on curated and well-captioned OpenMoji data is enough to teach the emoji style to all three diffusion models, but it does not make them follow complex prompts any better. A natural next step is to add training images and captions that show interactions, such as two characters or an object being used, and to add automatic metrics like CLIPScore instead of only judging the images by eye.
 
-\todo{Answer to Q2 and Q3; future work.}
+For Q2, we could fine-tune both Sana models locally. Getting the style right was easier than getting the action right. Even when both subjects appeared, it was often hard to tell what they were doing together.
+
+\todo{Answer to Q3 and future work.}
 
 % Team-split note, if the course asks for it:
 % \section*{Contributions}
