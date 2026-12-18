@@ -21,10 +21,6 @@
 
 \graphicspath{{figures/}{../poster/assets/}}
 
-% Placeholder marker: grey italic text, so unfinished parts stand out in the PDF.
-% Remove every \todo{} before submitting:  grep -n 'todo{' main.tex
-\newcommand{\todo}[1]{\textcolor{gray}{\textit{[#1]}}}
-
 \begin{document}
 
 \title{GenMoji: Text-to-Emoji Generation with Diffusion,\\
@@ -46,25 +42,10 @@ Lugano, Switzerland}
 
 \maketitle
 
-\begin{abstract}
-\todo{4--6 sentences: the task, the three approaches, the shared benchmark,
-the main finding per approach, one-line takeaway.}
-\end{abstract}
-
 % ---------------------------------------------------------------------------
 \section{Introduction and Task}
 \label{sec:intro}
-% What we generate (emoji-style images from free-text prompts), why it is hard
-% (style + composition of unusual concepts), the three research questions,
-% and a one-sentence summary of the findings. Cite the base methods here.
-\todo{Task definition and motivation.} \newline
 By applying a variety of methods such as LoRA and compositional guidance, is it possible to align pre-trained text-to-image models to create complex emojis with a consistent style?
-\newline
-\todo{Research questions: (Q1) diffusion + LoRA, (Q2) flow matching,
-(Q3) compositional guidance.}
-
-\todo{Contributions / short summary of results.}
-
 % ---------------------------------------------------------------------------
 \section{Data Sources}
 \label{sec:data}
@@ -217,6 +198,7 @@ For Q1, the adapters were only evaluated based on their visual look, and selecti
 There are only 20 or 30 prompts, so small effects can go unnoticed. One of the two raters is an AI. On the same 60 images the two agreed on 89\% of the elements but only 65\% of the defects, and each comparison was scored by one rater for both sides, so the disagreement does not favour either side. The adapters of Section~\ref{sec:flow} and the SDXL and FLUX.2 Klein adapters still need a blind review.
 
 % ---------------------------------------------------------------------------
+\newpage
 \section{Conclusion}
 \label{sec:conclusion}
 For Q1, a LoRA trained on curated and well-captioned OpenMoji data is enough to teach the emoji style to all three diffusion models, but it does not make them follow complex prompts any better. A natural next step is to add training images and captions that show interactions, such as two characters or an object being used, and to add automatic metrics like CLIPScore instead of only judging the images by eye.
@@ -226,10 +208,6 @@ For Q2, we could fine-tune both Sana models locally. Getting the style right was
 \begin{samepage}
 For Q3, changing only the guidance did not help. Splitting the prompt made every model worse, and the half with the smaller weight lost its content. A stronger push helps base SD only a little, while the LoRA changes style much more than the scale does. A natural next step is the sum version, where both halves get the full push~\cite{liu2022composable}. Those images exist for SD 1.5 but have not been rated yet.\par
 \end{samepage}
-
-% Team-split note, if the course asks for it:
-% \section*{Contributions}
-% \todo{Who did what.}
 
 \clearpage
 \bibliographystyle{IEEEtran}
