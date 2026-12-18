@@ -1,15 +1,16 @@
 % GenMoji: final written report (Generative AI, USI)
 %
 % Course rules (from the project page):
-%   * at most 3 pages (check whether references count; keep them short to be safe)
+%   * at most 3 pages, excluding references
 %   * describe: task, data sources, evaluation/analysis, challenges and limitations
 %   * deadline: 18 December, 23:59
 %
 % Build:  latexmk main.tex   -> build/main.pdf   (clean: latexmk -C)
 
-\documentclass[conference]{IEEEtran}
+\documentclass[conference,9pt,a4paper]{IEEEtran}
 \IEEEoverridecommandlockouts
 
+\usepackage[margin=15mm]{geometry}
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
@@ -64,23 +65,6 @@ By applying a variety of methods such as LoRA and compositional guidance, is it 
 
 \todo{Contributions / short summary of results.}
 
-\begin{figure*}[t]
-\centering
-\setlength{\tabcolsep}{1pt}
-\newcommand{\dimg}[2]{\IfFileExists{figures/diffusion/#1_#2.png}{\includegraphics[width=0.115\textwidth]{diffusion/#1_#2}}{\fbox{\parbox[c][0.118\textwidth][c]{0.118\textwidth}{\centering\tiny missing}}}}
-\begin{tabular}{cccc@{\hspace{8pt}}c@{\hspace{8pt}}ccc}
-\multicolumn{4}{c}{(a) v1 vs.\ v2 data} & & \multicolumn{3}{c}{(b) v2 adapters, all three models} \\
-\cmidrule(lr){1-4}\cmidrule(lr){6-8}
-\multicolumn{2}{c}{SD 1.5} & \multicolumn{2}{c}{SDXL} & & & & \\
-\scriptsize v1, 2k & \scriptsize v2, 2k & \scriptsize v1, 1k & \scriptsize v2, 500 & & \scriptsize SD 1.5, 2k & \scriptsize SDXL, 500 & \scriptsize FLUX.2 Klein, 1k, $w{=}0.5$ \\
-\dimg{sd15_v1}{simple_01} & \dimg{sd15_v2}{simple_01} & \dimg{sdxl_v1}{simple_01} & \dimg{sdxl_v2_500}{simple_01} & & \dimg{sd15_v2}{simple_01} & \dimg{sdxl_v2_500}{simple_01} & \dimg{klein_v2}{simple_01} \\
-\dimg{sd15_v1}{attributes_03} & \dimg{sd15_v2}{attributes_03} & \dimg{sdxl_v1}{attributes_03} & \dimg{sdxl_v2_500}{attributes_03} & & \dimg{sd15_v2}{attributes_03} & \dimg{sdxl_v2_500}{attributes_03} & \dimg{klein_v2}{attributes_03} \\
-\dimg{sd15_v1}{relationships_01} & \dimg{sd15_v2}{relationships_01} & \dimg{sdxl_v1}{relationships_01} & \dimg{sdxl_v2_500}{relationships_01} & & \dimg{sd15_v2}{relationships_01} & \dimg{sdxl_v2_500}{relationships_01} & \dimg{klein_v2}{relationships_01} \\
-\end{tabular}
-\caption{LoRA results on one prompt per benchmark category (rows: ``a happy avocado'', ``a happy blue robot wearing a yellow hat'', ``a sleepy penguin drinking coffee while wearing a blue hat''), with seed 456 (seed 123 for SDXL); labels give the dataset version and training step. (a) The v1 adapters add frames, scattered shapes, tiled patterns and grey backgrounds, and the black square is an image blacked out by the SD 1.5 safety checker. With v2, SD 1.5 draws the subject alone on white, while SDXL still tiles the avocado and keeps a grey background. (b) The chosen v2 checkpoint of each model.}
-\label{fig:diffusion}
-\end{figure*}
-
 % ---------------------------------------------------------------------------
 \section{Data Sources}
 \label{sec:data}
@@ -117,12 +101,14 @@ We first tried 200 steps on the 192 images. Once this worked, we trained a new a
 
 \subsection{Compositional guidance}
 \label{sec:guidance}
-% Standard CFG and the split-prompt variant.
-\todo{Method.}
+Classifier-free guidance (CFG)~\cite{ho2022cfg} is the usual way to make a diffusion model follow the prompt. At every step the model predicts the noise with and without the prompt, $\epsilon_c$ and $\epsilon_u$, and the sampler uses $\hat{\epsilon}=\epsilon_u+s(\epsilon_c-\epsilon_u)$. The scale $s$ is how strong the push is. We swept $s=3$, $5$, $7.5$ and $10$ on SD 1.5, with and without the LoRA (the SD 1.5 v2 adapter at step 3,000), over all 30 prompts (720 images).
+
+We then tested a split prompt. Instead of the full prompt, the model gets two shorter ones. $A$ describes how the character looks or feels (\emph{an angry cactus}) and $B$ what it does or wears (\emph{a cactus wearing sunglasses}). The push is shared between them with a weight $w$, so the total push stays the same as in normal CFG. The sampler combines the three predictions as
 \begin{equation}
 \hat{\epsilon} = \epsilon_u + s\,\bigl[w(\epsilon_A-\epsilon_u) + (1-w)(\epsilon_B-\epsilon_u)\bigr]
 \label{eq:split}
 \end{equation}
+where $\epsilon_A$ and $\epsilon_B$ are the predictions from the two halves. At each step the model is called once on the batch [empty prompt, $A$, $B$] and returns the three predictions, which the sampler combines as in Eq.~(\ref{eq:split}). This is why the split prompt makes three predictions per step instead of two. The same formula works for diffusion and flow matching. In SD 1.5 the prediction is the noise, while in FLUX and Sana it is the velocity, and the sampler uses the combined prediction for its step. We ran $w=0.3$, $0.5$ and $0.7$ on the 20 attributes and relationships prompts, and repeated the test on FLUX and Sana with samplers written for both models, at each model's usual scale (7.5 for SD, 4 for FLUX, 4.5 for Sana).
 
 % ---------------------------------------------------------------------------
 \section{Evaluation and Analysis}
@@ -130,7 +116,7 @@ We first tried 200 steps on the 192 images. Once this worked, we trained a new a
 % Rating protocol (blind review, elements present, style 1-5, defects),
 % then results per question. Keep one table + one or two figures max.
 \subsection{Protocol}
-\todo{How images were rated, who rated them, agreement.}
+We packed the 1,680 images into seven blind review sets of 240 images each. Three sets cover the sweep of $s$ and two the split prompt on SD 1.5. One set each covers FLUX and Sana. Each set mixes all its settings, and the rater does not know which model or condition made an image. For each image the rater marks every requested element (object, attribute, emotion, action) as present, absent or unclear, rates the emoji style from 1 to 5 and notes visible defects. The main score is the share of requested elements present, averaged over the three seeds and then over the prompts. Two sets were rated by one of us and five by an AI rater (Claude Opus 5.5). On the same 60 images the two agreed on 89\% of the elements and on 65\% of the defects.
 
 \subsection{Results}
 \emph{Q1: diffusion with LoRA.} Each adapter was examined visually in comparison to the base model using 1 prompt per category and 3 seeds (Fig.~\ref{fig:diffusion}). In case of v2 data SD 1.5 draws one subject on white for all 9 test images, whereas v1 rarely does. SDXL overfits quickly: step 500 and step 1,000 are fine, but starting from step 2,000, 7 out of 9 images turn into patterns or fragments, and since base SDXL already fits these prompts quite well, the adapter helps little. FLUX.2 Klein did not fail at all (all 54 of images contain one subject on white), and learned the style after step 250. However, the LoRA modifies drawing style, rather than the subjects themselves, and this results in less vivid facial expressions (note that the avocado in Fig.~\ref{fig:diffusion}b is not smiling).
@@ -143,7 +129,33 @@ Reworking of two relationship prompts into an absolutely clear form did not help
 
 How much did the seed matter? With 0.6B at step 1,000 and LoRA strength 0.35, we judged that the first image met both criteria for 13 of 30 prompts. With three seeds, we found at least one such image for 19 prompts. This covered all 10 simple prompts and 8 of 10 attribute prompts, but only 1 of 10 relationship prompts.
 
-\begin{figure}[!ht]
+What surprised us was how well Sana 1.6B did with just the 192 pilot images. We compared both models on the same 30 prompts and three seeds ($512\times512$, 20 steps, guidance scale 4.5). With 1.6B at step 200 and strength 1.0, the mushroom actually looks frightened and the dinosaur holds the balloon string in its hand (Fig.~\ref{fig:sana}). For the happy blue robot, though, only 0.6B got the smile right. We preferred 1.6B for the demo, even though it took 8.1\,s per image on average after warm-up, compared with 3.8\,s for 0.6B.
+
+\emph{Q3: compositional guidance.} With normal CFG, a stronger push helps SD 1.5 only at first. The share of requested elements present goes from 29\% at $s=3$ to 37\% at $s=5$, then barely moves (39\% at $s=10$). Style keeps improving (Fig.~\ref{fig:cfg}). The LoRA changes the style much more than the scale does, by 1.5 to 1.8 points out of 5 against 0.8 for $s=3$ to $s=10$.
+
+Splitting the prompt did not help. With every model and every weight the images showed fewer requested elements than with normal CFG (Fig.~\ref{fig:split}). The loss is 3 to 9 points out of 100 for SD 1.5 and 14 to 29 points for FLUX and Sana. On FLUX and Sana, at least 16 of the 20 prompts got worse with every split. The half with the smaller share goes missing. With $w=0.3$ most emotions disappear (in FLUX from 83\% to 19\%), and with $w=0.7$ most actions disappear (from 73\% to 9\%). The split prompt is also about 1.5 times slower, because the model makes three predictions per step instead of two.
+
+The four models with normal CFG, all rated by the same AI rater, are in Table~\ref{tab:models}. The base model matters most for prompt following. FLUX and Sana show more than twice as many requested elements as SD 1.5. The LoRA adds emoji style but not prompt following (measured on SD 1.5, and for Sana and FLUX.2 Klein only by eye). Sana gives the best balance of quality and speed on a laptop, while FLUX is similar in quality but over 20 times slower.
+
+\begin{figure*}[!t]
+\centering
+\setlength{\tabcolsep}{1pt}
+\newcommand{\dimg}[2]{\IfFileExists{figures/diffusion/#1_#2.png}{\includegraphics[width=0.115\textwidth]{diffusion/#1_#2}}{\fbox{\parbox[c][0.118\textwidth][c]{0.118\textwidth}{\centering\tiny missing}}}}
+\begin{tabular}{cccc@{\hspace{8pt}}c@{\hspace{8pt}}ccc}
+\multicolumn{4}{c}{(a) v1 vs.\ v2 data} & & \multicolumn{3}{c}{(b) v2 adapters, all three models} \\
+\cmidrule(lr){1-4}\cmidrule(lr){6-8}
+\multicolumn{2}{c}{SD 1.5} & \multicolumn{2}{c}{SDXL} & & & & \\
+\scriptsize v1, 2k & \scriptsize v2, 2k & \scriptsize v1, 1k & \scriptsize v2, 500 & & \scriptsize SD 1.5, 2k & \scriptsize SDXL, 500 & \scriptsize FLUX.2 Klein, 1k, $w{=}0.5$ \\
+\dimg{sd15_v1}{simple_01} & \dimg{sd15_v2}{simple_01} & \dimg{sdxl_v1}{simple_01} & \dimg{sdxl_v2_500}{simple_01} & & \dimg{sd15_v2}{simple_01} & \dimg{sdxl_v2_500}{simple_01} & \dimg{klein_v2}{simple_01} \\
+\dimg{sd15_v1}{attributes_03} & \dimg{sd15_v2}{attributes_03} & \dimg{sdxl_v1}{attributes_03} & \dimg{sdxl_v2_500}{attributes_03} & & \dimg{sd15_v2}{attributes_03} & \dimg{sdxl_v2_500}{attributes_03} & \dimg{klein_v2}{attributes_03} \\
+\dimg{sd15_v1}{relationships_01} & \dimg{sd15_v2}{relationships_01} & \dimg{sdxl_v1}{relationships_01} & \dimg{sdxl_v2_500}{relationships_01} & & \dimg{sd15_v2}{relationships_01} & \dimg{sdxl_v2_500}{relationships_01} & \dimg{klein_v2}{relationships_01} \\
+\end{tabular}
+\caption{LoRA results on one prompt per benchmark category (rows: ``a happy avocado'', ``a happy blue robot wearing a yellow hat'', ``a sleepy penguin drinking coffee while wearing a blue hat''), with seed 456 (seed 123 for SDXL); labels give the dataset version and training step. (a) The v1 adapters add frames, scattered shapes, tiled patterns and grey backgrounds, and the black square is an image blacked out by the SD 1.5 safety checker. With v2, SD 1.5 draws the subject alone on white, while SDXL still tiles the avocado and keeps a grey background. (b) The chosen v2 checkpoint of each model.}
+\label{fig:diffusion}
+
+\medskip
+\begin{minipage}[t]{0.41\textwidth}
+\vspace{0pt}
 \centering
 \setlength{\tabcolsep}{2pt}
 \newcommand{\sanaimg}[1]{\includegraphics[width=.266\linewidth]{sana/#1}}
@@ -157,25 +169,41 @@ How much did the seed matter? With 0.6B at step 1,000 and LoRA strength 0.35, we
 \end{tabular}
 \caption{Adapted Sana outputs for a frightened mushroom (seed 42), a happy blue robot wearing a yellow hat and a cheerful dinosaur riding a bicycle while carrying a yellow balloon (both seed 123).}
 \label{fig:sana}
-\end{figure}
 
-What surprised us was how well Sana 1.6B did with just the 192 pilot images. We compared both models on the same 30 prompts and three seeds ($512\times512$, 20 steps, guidance scale 4.5). With 1.6B at step 200 and strength 1.0, the mushroom actually looks frightened and the dinosaur holds the balloon string in its hand (Fig.~\ref{fig:sana}). For the happy blue robot, though, only 0.6B got the smile right. We preferred 1.6B for the demo, even though it took 8.1\,s per image on average after warm-up, compared with 3.8\,s for 0.6B.
-
-\todo{Results for Q3, then the cross-model comparison.}
-
-\begin{table}[!ht]
-\caption{\todo{Caption}}
+\bigskip
+\makeatletter
+\def\@captype{table}
+\makeatother
+\caption{Normal CFG results of the four models, all rated by the same AI rater. Elements shown is the share of requested elements present; times are typical per image on an Apple M4 Pro.}
 \label{tab:models}
 \centering
+\small
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Model & Elements shown (\%) & Time / image (s) \\
 \midrule
-\todo{model} & \todo{--} & \todo{--} \\
-\todo{model} & \todo{--} & \todo{--} \\
+SD 1.5 & 34--41 & 8.9 \\
+SD 1.5 + LoRA & 34--41 & 9.3 \\
+FLUX (pretrained) & 85--88 & $\approx$\,92 \\
+Sana (pretrained) & 85--88 & $\approx$\,4 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.57\textwidth}
+\vspace{0pt}
+\centering
+\includegraphics[width=\linewidth]{guidance/cfg_scale.png}
+\caption{Normal CFG on SD 1.5 for $s=3$, $5$, $7.5$ and $10$: requested elements present, emoji style and images with visible defects, with and without the LoRA. Average of 30 prompts and 3 seeds; thin lines mark the margin of uncertainty.}
+\label{fig:cfg}
+
+\bigskip
+\centering
+\includegraphics[width=\linewidth]{guidance/split_vs_cfg.png}
+\caption{Requested elements present with the full prompt (normal CFG, gray) and with the split prompt (purple) at $w=0.3$, $0.5$ and $0.7$, for the four models. Average of 20 prompts and 3 seeds; thin lines mark the margin of uncertainty.}
+\label{fig:split}
+\end{minipage}
+\end{figure*}
 
 % ---------------------------------------------------------------------------
 \section{Challenges and Limitations}
@@ -184,11 +212,9 @@ In the case of LoRA training for SD1.5, SDXL and Flux models, the primary issue 
 
 To stay within the laptop's memory, we used gradient checkpointing and cached the text embeddings and image latents. With stronger LoRA settings, we sometimes lost details such as facial expressions. Since we compared checkpoints with different numbers of training steps and LoRA strengths, we cannot tell how much of the difference came from model size alone.
 
-\todo{Challenges of compositional guidance.}
-
 For Q1, the adapters were only evaluated based on their visual look, and selection of checkpoints is based on 9 pictures per condition. The adapters had varying rankings, budgets, and hardware, and using the same seed generates different noise for each model; hence, the comparison is not entirely fair. Lastly, the dataset has very limited interaction among objects; hence, the LoRA can learn the style and not the composition.
 
-\todo{Other limitations (few prompts, AI rater).}
+There are only 20 or 30 prompts, so small effects can go unnoticed. One of the two raters is an AI. On the same 60 images the two agreed on 89\% of the elements but only 65\% of the defects, and each comparison was scored by one rater for both sides, so the disagreement does not favour either side. The adapters of Section~\ref{sec:flow} and the SDXL and FLUX.2 Klein adapters still need a blind review.
 
 % ---------------------------------------------------------------------------
 \section{Conclusion}
@@ -197,14 +223,15 @@ For Q1, a LoRA trained on curated and well-captioned OpenMoji data is enough to 
 
 For Q2, we could fine-tune both Sana models locally. Getting the style right was easier than getting the action right. Even when both subjects appeared, it was often hard to tell what they were doing together.
 
-\todo{Answer to Q3 and future work.}
+\begin{samepage}
+For Q3, changing only the guidance did not help. Splitting the prompt made every model worse, and the half with the smaller weight lost its content. A stronger push helps base SD only a little, while the LoRA changes style much more than the scale does. A natural next step is the sum version, where both halves get the full push~\cite{liu2022composable}. Those images exist for SD 1.5 but have not been rated yet.\par
+\end{samepage}
 
 % Team-split note, if the course asks for it:
 % \section*{Contributions}
 % \todo{Who did what.}
 
-% \nocite{*} lists every entry so the template compiles before anything is cited.
-% Delete it once the text has real \cite{} commands.
+\clearpage
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
